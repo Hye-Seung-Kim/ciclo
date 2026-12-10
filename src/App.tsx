@@ -1,0 +1,38 @@
+import { BrowserRouter, Navigate, useRoutes } from "react-router-dom";
+import { CicloProvider, useCiclo } from "./state/store";
+import { routes as onboarding } from "./screens/onboarding/routes";
+import { routes as today } from "./screens/today/routes";
+import { routes as batteries } from "./screens/batteries/routes";
+import { routes as calendar } from "./screens/calendar/routes";
+import { routes as ask } from "./screens/ask/routes";
+import { routes as me } from "./screens/me/routes";
+
+function Home() {
+  const { state } = useCiclo();
+  return <Navigate to={state.onboarded ? "/today" : "/welcome"} replace />;
+}
+
+function AppRoutes() {
+  return useRoutes([
+    { path: "/", element: <Home /> },
+    ...onboarding,
+    ...today,
+    ...batteries,
+    ...calendar,
+    ...ask,
+    ...me,
+    { path: "*", element: <Home /> },
+  ]);
+}
+
+export default function App() {
+  return (
+    <CicloProvider>
+      <BrowserRouter>
+        <div className="device">
+          <AppRoutes />
+        </div>
+      </BrowserRouter>
+    </CicloProvider>
+  );
+}

@@ -1,0 +1,204 @@
+/* Shared Ciclo components (values from the Figma components: Tab bar, Status bar, Battery badge, Sheet, Button…). */
+
+/* ---------- Screen ---------- */
+.screen {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  background: var(--color-surface);
+  scrollbar-width: none;
+}
+.screen::-webkit-scrollbar { display: none; }
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 100%;
+  padding: calc(var(--top-inset) + 8px) 20px calc(120px + var(--bottom-inset));
+}
+.contentNoTab { padding-bottom: calc(40px + var(--bottom-inset)); }
+.dark { background: var(--color-ink); color: var(--color-card); }
+
+/* ---------- Status bar (desktop frame only) ---------- */
+.statusBar {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 54px;
+  z-index: 40;
+  pointer-events: none;
+  color: var(--color-ink);
+}
+.statusBarDark { color: var(--color-card); }
+.statusTime { position: absolute; left: 40px; top: 16px; font-size: 17px; font-weight: 600; letter-spacing: -0.085px; }
+.statusBars span { position: absolute; width: 3px; background: currentColor; }
+.statusBattery { position: absolute; left: 330px; top: 19px; width: 25px; height: 12px; border: 1px solid currentColor; border-radius: 4px; }
+.statusBattery::after { content: ""; position: absolute; left: 1px; top: 1px; width: 18px; height: 8px; border-radius: 4px; background: currentColor; }
+
+/* ---------- Tab bar ---------- */
+.tabBar {
+  position: absolute;
+  left: 20px; right: 20px;
+  bottom: calc(24px + var(--bottom-inset));
+  z-index: 30;
+  display: flex;
+  gap: 4px;
+  padding: 8px;
+  background: var(--color-card);
+  border: 1px solid var(--color-line);
+  border-radius: 20px;
+  filter: drop-shadow(0 8px 12px #00000014);
+}
+.tab {
+  flex: 1 0 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 8px 0;
+  border-radius: 12px;
+  font-size: 12px;
+  line-height: 1.3;
+  letter-spacing: -0.06px;
+  color: var(--color-text-secondary);
+}
+.tabActive { background: var(--color-line); color: var(--color-ink); font-weight: 600; }
+.tab img { width: 24px; height: 24px; }
+
+/* ---------- Top bar (Back + title) ---------- */
+.topBar { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; }
+.back {
+  flex: none;
+  display: flex; align-items: center; justify-content: center;
+  width: 40px; height: 40px;
+  border-radius: 8px;
+  background: var(--color-card);
+}
+.back img { width: 20px; height: 20px; }
+.topTitle { flex: 1 1 auto; min-width: 0; font-size: 20px; font-weight: 600; letter-spacing: -0.1px; line-height: 1.3; }
+.topRight { flex: none; display: flex; align-items: center; gap: 8px; }
+
+/* ---------- Card ---------- */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  padding: 16px;
+  background: var(--color-card);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+
+/* ---------- Buttons ---------- */
+.btn {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  width: 100%;
+  padding: 15px 16px;
+  border-radius: 12px;
+  font-size: 16px; font-weight: 500; letter-spacing: -0.08px; line-height: 1.3;
+  white-space: nowrap;
+  transition: transform 120ms ease, opacity 120ms ease;
+}
+.btn:active { transform: scale(0.98); }
+.btn:disabled { opacity: 0.4; cursor: default; }
+.primary { background: var(--color-brand); color: var(--color-card); }
+.secondary { background: var(--color-card); color: var(--color-ink); border: 1px solid var(--color-line); }
+.soft { background: var(--color-fill-soft); color: var(--color-ink); }
+.dangerBtn { background: #e5332a; color: var(--color-card); }
+.inkBtn { background: var(--color-ink); color: var(--color-card); }
+.link { width: 100%; text-align: center; font-size: 16px; font-weight: 500; letter-spacing: -0.08px; line-height: 1.3; color: var(--color-brand); padding: 4px 0; }
+
+/* ---------- Battery badge ---------- */
+.badge {
+  flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px;
+  border-radius: 14px;
+  background: var(--color-ink);
+  color: var(--color-card);
+  font-size: 14px; font-weight: 600; letter-spacing: -0.07px;
+}
+.badgeLight { background: var(--color-card); color: var(--color-ink); }
+
+/* ---------- Level bar ---------- */
+.level { position: relative; width: 100%; height: 4px; background: var(--color-line); overflow: hidden; }
+.levelFill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--color-brand); transition: width 400ms ease; }
+.levelCaution { background: var(--color-caution); }
+
+/* ---------- Segmented ---------- */
+.segmented { display: flex; gap: 4px; width: 100%; padding: 4px; background: var(--color-line); border-radius: 8px; }
+.segment {
+  flex: 1 0 0; min-width: 0;
+  padding: 9px 8px;
+  border-radius: 4px;
+  text-align: center;
+  font-size: 14px; letter-spacing: -0.07px; line-height: 1.3;
+  color: var(--color-text-secondary);
+}
+.segmentOn { background: var(--color-card); color: var(--color-ink); font-weight: 500; }
+
+/* ---------- Toggle ---------- */
+.toggle { position: relative; flex: none; width: 51px; height: 31px; border-radius: 16px; background: var(--color-line); transition: background 200ms ease; }
+.toggle::after {
+  content: ""; position: absolute; top: 2px; left: 2px;
+  width: 27px; height: 27px; border-radius: 50%;
+  background: var(--color-card);
+  box-shadow: 0 3px 8px rgb(0 0 0 / 0.15);
+  transition: transform 200ms ease;
+}
+.toggleOn { background: var(--color-brand); }
+.toggleOn::after { transform: translateX(20px); }
+
+/* ---------- List row ---------- */
+.row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 16px; text-align: left; }
+.rowIcon { flex: none; width: 20px; height: 20px; }
+.rowText { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rowTitle { font-size: 16px; font-weight: 500; letter-spacing: -0.08px; line-height: 1.3; }
+.rowSub { font-size: 14px; letter-spacing: -0.07px; line-height: 1.3; color: var(--color-text-secondary); }
+.rowChev { flex: none; width: 18px; height: 18px; }
+.divider { height: 1px; width: 100%; background: var(--color-line); flex: none; }
+
+/* ---------- Sheet ---------- */
+.dim {
+  position: absolute; inset: 0; z-index: 50;
+  background: var(--color-dim);
+  animation: fadeIn 200ms ease both;
+}
+.sheet {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 51;
+  display: flex; flex-direction: column; gap: 16px;
+  max-height: calc(100% - var(--top-inset) - 12px);
+  overflow-y: auto;
+  padding: 48px 24px calc(40px + var(--bottom-inset));
+  background: var(--color-card);
+  border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+  animation: slideUp 320ms cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+.sheetDark { background: var(--color-ink); color: var(--color-card); }
+.close {
+  position: absolute; top: 16px; right: 16px;
+  display: flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px;
+  border-radius: 8px;
+  background: var(--color-line);
+}
+.close img { width: 16px; height: 16px; }
+
+/* ---------- Dialog ---------- */
+.dialog {
+  position: absolute; left: 32px; right: 32px; top: 50%; z-index: 51;
+  transform: translateY(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 12px;
+  padding: 24px;
+  background: var(--color-card);
+  border-radius: 20px;
+  text-align: center;
+  animation: pop 220ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+@keyframes fadeIn { from { opacity: 0; } }
+@keyframes slideUp { from { transform: translateY(100%); } }
+@keyframes pop { from { opacity: 0; transform: translateY(-50%) scale(0.94); } }

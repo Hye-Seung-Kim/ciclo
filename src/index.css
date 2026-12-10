@@ -1,0 +1,101 @@
+/* Ciclo design tokens — taken from the Figma variables (IBM Challenge · Ciclo UI). */
+:root {
+  --color-ink: #0e1014;
+  --color-text-secondary: #5b6270;
+  --color-text-muted: #676e7b;
+  --color-surface: #f3f4f6;
+  --color-card: #ffffff;
+  --color-line: #e4e6ea;
+  --color-fill-soft: #e6e9ed;
+  --color-brand: #2e5bff;
+  --color-brand-3: #8ca2ff;
+  --color-brand-4: #bcc8ff;
+  --color-brand-tint: #eef2ff;
+  --color-caution: #ffb020;
+  --color-caution-text: #7a4b00;
+  --color-dim: #0e101466;
+
+  --radius-card: 12px;
+  --radius-sheet: 20px;
+  --radius-device: 44px;
+
+  --font: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+  /* Device geometry (Figma frames are 393 × 852). --top-inset is the status-bar height. */
+  --device-w: 393px;
+  --device-h: 852px;
+  --top-inset: 54px;
+  --bottom-inset: 0px;
+}
+
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  font-family: var(--font);
+  color: var(--color-ink);
+  background: #d9dce1;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
+a { color: inherit; text-decoration: none; }
+p, h1, h2, h3, h4 { margin: 0; }
+input, textarea, select { font: inherit; color: inherit; }
+img { display: block; }
+:focus-visible { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+
+/* Text styles used throughout the design (Inter, line-height 1.3, -0.5% tracking). */
+.t-display { font-size: 40px; font-weight: 600; letter-spacing: -0.8px; line-height: normal; }
+.t-large { font-size: 28px; font-weight: 600; letter-spacing: -0.56px; line-height: 1.3; }
+.t-title { font-size: 20px; font-weight: 600; letter-spacing: -0.1px; line-height: 1.3; }
+.t-headline { font-size: 16px; font-weight: 600; letter-spacing: -0.08px; line-height: 1.3; }
+.t-body { font-size: 16px; font-weight: 400; letter-spacing: -0.08px; line-height: 1.3; }
+.t-body-m { font-size: 16px; font-weight: 500; letter-spacing: -0.08px; line-height: 1.3; }
+.t-sub { font-size: 14px; font-weight: 400; letter-spacing: -0.07px; line-height: 1.3; color: var(--color-text-secondary); }
+.t-sub-m { font-size: 14px; font-weight: 500; letter-spacing: -0.07px; line-height: 1.3; }
+.t-caption { font-size: 13px; font-weight: 400; letter-spacing: -0.065px; line-height: 1.3; color: var(--color-text-secondary); }
+.t-micro { font-size: 12px; font-weight: 400; letter-spacing: -0.06px; line-height: 1.3; color: var(--color-text-muted); }
+.c-ink { color: var(--color-ink); }
+.c-secondary { color: var(--color-text-secondary); }
+.c-muted { color: var(--color-text-muted); }
+.c-brand { color: var(--color-brand); }
+.c-caution { color: var(--color-caution-text); }
+
+/* Device frame: on a desktop the app sits in a 393 × 852 phone frame with a status bar, so it reads like
+   the Figma screens. On a phone (or inside the Capacitor app) it fills the screen and uses the safe areas. */
+.device {
+  position: relative;
+  width: var(--device-w);
+  height: var(--device-h);
+  margin: max(16px, calc((100vh - var(--device-h)) / 2)) auto;
+  border-radius: var(--radius-device);
+  overflow: hidden;
+  background: var(--color-surface);
+  box-shadow: 0 30px 80px rgb(14 16 20 / 0.25), 0 0 0 10px #111318;
+  isolation: isolate;
+}
+@media (max-width: 520px), (display-mode: standalone) {
+  body { background: var(--color-surface); }
+  .device {
+    width: 100%;
+    height: 100dvh;
+    margin: 0;
+    border-radius: 0;
+    box-shadow: none;
+    --top-inset: max(env(safe-area-inset-top), 20px);
+    --bottom-inset: env(safe-area-inset-bottom);
+  }
+  .device .status-bar { display: none; }
+}
+html.native body { background: var(--color-surface); }
+html.native .device {
+  width: 100%; height: 100dvh; margin: 0; border-radius: 0; box-shadow: none;
+  --top-inset: max(env(safe-area-inset-top), 20px);
+  --bottom-inset: env(safe-area-inset-bottom);
+}
+html.native .device .status-bar { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

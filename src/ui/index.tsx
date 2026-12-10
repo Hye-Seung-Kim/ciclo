@@ -1,0 +1,226 @@
+/**
+ * Shared Ciclo UI. Screens compose these; flow-specific pieces live next to each screen.
+ * Icons are the Figma SVG exports in /public/icons (use <Icon name="…" />).
+ */
+import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import s from "./ui.module.css";
+
+export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
+
+export function Icon({ name, size = 20, className, alt = "" }: { name: string; size?: number; className?: string; alt?: string }) {
+  return <img src={`/icons/${name}.svg`} width={size} height={size} className={className} alt={alt} aria-hidden={alt ? undefined : true} />;
+}
+
+export function StatusBar({ dark = false }: { dark?: boolean }) {
+  const bars = [
+    { l: 300, t: 26, h: 4 },
+    { l: 305, t: 24, h: 6 },
+    { l: 310, t: 22, h: 8 },
+    { l: 315, t: 20, h: 10 },
+  ];
+  return (
+    <div className={cx("status-bar", s.statusBar, dark && s.statusBarDark)} aria-hidden="true">
+      <span className={s.statusTime}>9:41</span>
+      <span className={s.statusBars}>
+        {bars.map((b) => (
+          <span key={b.l} style={{ left: b.l, top: b.t, height: b.h, borderRadius: b.h / 2 }} />
+        ))}
+      </span>
+      <span className={s.statusBattery} />
+    </div>
+  );
+}
+
+const TABS = [
+  { to: "/today", label: "Today", icon: "tab-home" },
+  { to: "/calendar", label: "Calendar", icon: "tab-cal" },
+  { to: "/batteries", label: "Batteries", icon: "tab-battery" },
+  { to: "/ask", label: "Ask", icon: "tab-spark" },
+  { to: "/me", label: "Me", icon: "tab-user" },
+] as const;
+
+export function TabBar() {
+  const { pathname } = useLocation();
+  return (
+    <nav className={s.tabBar} aria-label="Main">
+      {TABS.map((t) => {
+        const on = pathname === t.to || pathname.startsWith(t.to + "/");
+        return (
+          <Link key={t.to} to={t.to} className={cx(s.tab, on && s.tabActive)} aria-current={on ? "page" : undefined}>
+            <img src={`/icons/${t.icon}${on ? "-on" : ""}.svg`} alt="" width={24} height={24} />
+            {t.label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+/**
+ * A full screen: scrollable content with the Figma padding (62 top / 20 sides / 120 bottom),
+ * optional tab bar, and the desktop-frame status bar.
+ */
+export function Screen({
+  children,
+  tabBar = true,
+  dark = false,
+  statusDark,
+  className,
+  contentClassName,
+  overlay,
+}: {
+  children: ReactNode;
+  tabBar?: boolean;
+  dark?: boolean;
+  statusDark?: boolean;
+  className?: string;
+  contentClassName?: string;
+  /** Sheets/dialogs rendered above the screen. */
+  overlay?: ReactNode;
+}) {
+  return (
+    <>
+      <main className={cx(s.screen, dark && s.dark, className)}>
+        <div className={cx(s.content, !tabBar && s.contentNoTab, contentClassName)}>{children}</div>
+      </main>
+      <StatusBar dark={statusDark ?? dark} />
+      {tabBar && <TabBar />}
+      {overlay}
+    </>
+  );
+}
+
+export function TopBar({ title, right, onBack }: { title?: ReactNode; right?: ReactNode; onBack?: () => void }) {
+  const navigate = useNavigate();
+  return (
+    <div className={s.topBar}>
+      <button className={s.back} onClick={onBack ?? (() => navigate(-1))} aria-label="Back">
+        <img src="/icons/back.svg" alt="" width={20} height={20} />
+      </button>
+      {title != null && <h1 className={s.topTitle}>{title}</h1>}
+      {right && <div className={s.topRight}>{right}</div>}
+    </div>
+  );
+}
+
+export function Card({ children, className, as: As = "section", ...rest }: { children: ReactNode; className?: string; as?: "section" | "div" | "button" } & Record<string, unknown>) {
+  return (
+    <As className={cx(s.card, className)} {...rest}>
+      {children}
+    </As>
+  );
+}
+
+type BtnVariant = "primary" | "secondary" | "soft" | "danger" | "ink";
+export function Button({ variant = "primary", className, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: BtnVariant }) {
+  const v = { primary: s.primary, secondary: s.secondary, soft: s.soft, danger: s.dangerBtn, ink: s.inkBtn }[variant];
+  return <button type="button" className={cx(s.btn, v, className)} {...rest} />;
+}
+
+export function TextButton({ className, ...rest }: ButtonHTMLAttributes<HTMLButtonElement>) {
+  return <button type="button" className={cx(s.link, className)} {...rest} />;
+}
+
+export function BatteryBadge({ letter, light = false, className }: { letter: string; light?: boolean; className?: string }) {
+  return (
+    <span className={cx(s.badge, light && s.badgeLight, className)} aria-label={`Battery ${letter}`}>
+      {letter.replace(/-.*/, "").slice(0, 2)}
+    </span>
+  );
+}
+
+export function LevelBar({ value, caution = false, className }: { value: number; caution?: boolean; className?: string }) {
+  return (
+    <div className={cx(s.level, className)} role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(value)}>
+      <div className={cx(s.levelFill, caution && s.levelCaution)} style={{ width: `${Math.max(0, Math.min(100, value))}%` }} />
+    </div>
+  );
+}
+
+export function Segmented<T extends string>({ options, value, onChange, label }: { options: { value: T; label: string }[]; value: T; onChange: (v: T) => void; label?: string }) {
+  return (
+    <div className={s.segmented} role="radiogroup" aria-label={label}>
+      {options.map((o) => (
+        <button key={o.value} role="radio" aria-checked={o.value === value} className={cx(s.segment, o.value === value && s.segmentOn)} onClick={() => onChange(o.value)}>
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
+  return <button role="switch" aria-checked={on} aria-label={label} className={cx(s.toggle, on && s.toggleOn)} onClick={() => onChange(!on)} />;
+}
+
+export function Row({
+  icon,
+  leading,
+  title,
+  sub,
+  trailing,
+  chevron = false,
+  onClick,
+  className,
+}: {
+  icon?: string;
+  leading?: ReactNode;
+  title: ReactNode;
+  sub?: ReactNode;
+  trailing?: ReactNode;
+  chevron?: boolean;
+  onClick?: () => void;
+  className?: string;
+}) {
+  const body = (
+    <>
+      {icon && <img src={`/icons/${icon}.svg`} className={s.rowIcon} alt="" />}
+      {leading}
+      <span className={s.rowText}>
+        <span className={s.rowTitle}>{title}</span>
+        {sub && <span className={s.rowSub}>{sub}</span>}
+      </span>
+      {trailing}
+      {chevron && <img src="/icons/chev-row.svg" className={s.rowChev} alt="" />}
+    </>
+  );
+  return onClick ? (
+    <button type="button" className={cx(s.row, className)} onClick={onClick}>
+      {body}
+    </button>
+  ) : (
+    <div className={cx(s.row, className)}>{body}</div>
+  );
+}
+
+export function Divider() {
+  return <div className={s.divider} />;
+}
+
+/** Bottom sheet over the current screen (Figma "Sheet": white, 20px top radius, close button top-right). */
+export function Sheet({ children, onClose, dark = false, label, className }: { children: ReactNode; onClose: () => void; dark?: boolean; label: string; className?: string }) {
+  return (
+    <>
+      <div className={s.dim} onClick={onClose} />
+      <div className={cx(s.sheet, dark && s.sheetDark, className)} role="dialog" aria-modal="true" aria-label={label}>
+        <button className={s.close} onClick={onClose} aria-label="Close">
+          <img src="/icons/x.svg" alt="" width={16} height={16} />
+        </button>
+        {children}
+      </div>
+    </>
+  );
+}
+
+/** Centered dialog (M2 Delete history). */
+export function Dialog({ children, onClose, label }: { children: ReactNode; onClose: () => void; label: string }) {
+  return (
+    <>
+      <div className={s.dim} onClick={onClose} />
+      <div className={s.dialog} role="alertdialog" aria-modal="true" aria-label={label}>
+        {children}
+      </div>
+    </>
+  );
+}
