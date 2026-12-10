@@ -70,7 +70,9 @@ export function MapView() {
       // The worker URL is computed at runtime inside MapLibre, so the bundler can't see it; hand it over.
       ml.setWorkerUrl(worker.default);
       if (dead || !box.current) return;
-      const m = new ml.Map({ container: box.current, style: STYLE, center: NYC, zoom: 11, attributionControl: false, pitchWithRotate: false, dragRotate: false });
+      const m = new ml.Map({ container: box.current, center: NYC, zoom: 11, attributionControl: false, pitchWithRotate: false, dragRotate: false });
+      // OpenFreeMap's highway-shield layers carry a filter MapLibre rejects (console warnings); a delivery map doesn't need shields.
+      m.setStyle(STYLE, { transformStyle: (_prev, next) => ({ ...next, layers: next.layers.filter((l) => !l.id.startsWith("highway-shield")) }) });
       m.touchZoomRotate.disableRotation();
       map.current = m;
       const dot = document.createElement("div");
@@ -113,7 +115,7 @@ export function MapView() {
       const c = circle(pos, r).geometry.coordinates[0];
       const lons = c.map((p) => p[0]);
       const lats = c.map((p) => p[1]);
-      m.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: { top: 150, bottom: 300, left: 24, right: 24 }, duration: 0, maxZoom: 15 });
+      m.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: fitPadding(m.getContainer()), duration: 0, maxZoom: 15 });
     }
   }, [ready, pos, miles, mi, pack]);
   return (
@@ -157,6 +159,12 @@ export function MapView() {
       )}
     </Screen>
   );
+}
+
+/** Room for the toggle + "Route not saved" chip on top and the card on the bottom; on short screens only the bottom gives way, so the circle (at least 120 px) always fits. */
+function fitPadding(el: HTMLElement) {
+  const side = Math.min(24, Math.round(el.clientWidth * 0.05));
+  return { top: 150, bottom: Math.max(0, Math.min(300, el.clientHeight - 150 - 120)), left: side, right: side };
 }
 
 export default function MapScreen() {
