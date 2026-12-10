@@ -15,10 +15,10 @@ import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const PORT = Number(process.env.PORT ?? 8787);
-const APIKEY = process.env.WATSONX_APIKEY ?? "";
+const APIKEY = process.env.WATSONX_APIKEY ?? process.env.WATSONX_API_KEY ?? "";
 const PROJECT_ID = process.env.WATSONX_PROJECT_ID ?? "";
 const WX_URL = (process.env.WATSONX_URL ?? "https://us-south.ml.cloud.ibm.com").replace(/\/$/, "");
-const MODEL = process.env.WATSONX_MODEL ?? "ibm/granite-3-3-8b-instruct";
+const MODEL = process.env.WATSONX_MODEL ?? process.env.WATSONX_MODEL_ID ?? "ibm/granite-4-h-small";
 const WX_VERSION = process.env.WATSONX_VERSION ?? "2024-10-08";
 const DIST = fileURLToPath(new URL("../dist/", import.meta.url));
 
@@ -70,6 +70,7 @@ function systemPrompt(ctx: Ctx): string {
     "You give practical guidance, not a safety guarantee. For any sign of smoke, fire, heat, swelling, hissing or a burning smell:",
     "tell them to stop, move away from the battery, get outside and call 911. Never tell anyone a damaged battery is safe.",
     "Recommend certified packs (UL 2849 or UL 2271) and never suggest throwing lithium batteries in the trash.",
+    "Field units: plan.covered and plan.short are HOURS of riding; hoursLeft is hours; milesPerFullCharge is miles; level and health are percent; tempF is °F. Never call hours deliveries.",
     `Rider data (JSON): ${JSON.stringify(ctx)}`,
   ].join("\n");
 }
