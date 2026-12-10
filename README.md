@@ -1,26 +1,133 @@
 # Ciclo
 
-Battery management for e-bike delivery riders who own their batteries. Ciclo turns what the phone already knows (shift hours, riding time, weather) and what the rider tells it (battery label, charges) into work-sized answers: *how many hours do my batteries cover today, when should I charge or swap, and when is it time to replace a pack?*
+Battery management for e-bike delivery riders who own their batteries. Ciclo turns what the phone already
+knows (shift hours, riding time, weather) and what the rider tells it (battery label, charger, charges) into
+work-sized answers: *how many hours do my batteries cover today, when should I charge or swap, and when is it
+time to replace a pack?*
 
-Built for the IBM challenge. Fleet tools exist for companies; Ciclo is "fleet intelligence for people without a fleet".
+Built for the IBM challenge. Fleet tools exist for companies; Ciclo is "fleet intelligence for people without
+a fleet". The UI is implemented from our Figma file (Onboarding, Today, Batteries, Calendar, Ask, Me).
 
-## Run it
+## Setup
 
 ```bash
 npm install
-npm run api      # Ask Ciclo API on :8787 (IBM watsonx.ai; built-in answers until .env is set)
-npm run dev      # app on http://localhost:5180 (proxies /api to :8787)
+cp .env.example .env   # add IBM watsonx.ai credentials (optional, see below)
+npm run api            # API on http://localhost:8787
+npm run dev            # app on http://localhost:5180 (proxies /api to :8787)
 ```
 
+No database and no other services: rider data lives on the device (localStorage, key `ciclo:v2`), and the API
+server is a single dependency-free Node file (Node ≥ 22 runs the TypeScript directly). Without watsonx
+credentials everything still runs; AI features fall back as described under "Fallbacks".
+
 On a desktop the app is shown in a phone frame; on a phone (or in the native shell) it fills the screen.
-First launch starts empty: scan your own battery labels in onboarding and Ciclo manages those batteries.
-"Explore with demo data" (Welcome) or Me → "Load demo data" loads a demo rider (Ana, Brooklyn, batteries A/B/C, four weeks of history) for presenting; Me → "Start over" wipes the phone back to first launch.
+First launch starts empty: scan your own battery labels and Ciclo manages those batteries.
+"Explore with demo data" (Welcome) or Me → "Load demo data" loads a demo rider (Ana, Brooklyn, batteries A/B/C,
+four weeks of history); Me → "Start over" wipes the phone back to first launch.
 
-### IBM watsonx.ai
+`GET /api/health` shows which backend is active: `{"backend": "watsonx:ibm/granite-4-h-small", "vision": "<model>"}`
+or `{"backend": "rules"}`.
 
-Copy `.env.example` to `.env` and set `WATSONX_APIKEY`, `WATSONX_PROJECT_ID`, `WATSONX_URL`, `WATSONX_MODEL` (a Granite chat model available in your project/region). `GET /api/health` shows which backend is active.
+## Architecture
 
-### Native (Capacitor)
+```
+server/
+  index.ts          The whole API: watsonx.ai client (IAM token + /ml/v1/text/chat), Ask, label scan,
+                    charger scan, insights, CPSC recall lookup; serves dist/ in production
+src/
+  App.tsx           Router, phone frame, alerts hook
+  state/
+    types.ts        Domain model (Battery, Session, LogEntry, Settings…)
+    store.tsx       Context + reducer, persisted to localStorage; all rider actions
+    seed.ts         Demo rider (createSeed) and empty first launch (createEmpty)
+  lib/
+    energy.ts       Deterministic energy model: hours per pack, shift plan, live level, replace-around month
+    askClient.ts    Ask client + buildContext(): the location-free summary the model is allowed to see
+    scanClient.ts   Battery label scan client
+    api.ts          Charger scan, recall lookup, useInsight() (cached AI lines with rule-based fallback)
+    alerts.ts       "Full, unplug" / "Swap soon" notifications
+    image.ts        Photo → data URL (downscaled)
+  screens/          onboarding · today · batteries · calendar · ask · me (one folder per tab, Figma frame ids in comments)
+  ui/               Shared components (Screen, Sheet, Button, BatteryBadge…)
+docs/
+  FLOW.md           Real usage order (first launch → add batteries → learning week → shifts → replacement)
+  BUILD-NOTES.md    Route table and Figma frame mapping
+  ibm-bob-usage.md  How IBM Bob was used
+capacitor.config.ts Capacitor shell for iOS / Android
+```
+
+The numbers on screen (hours covered, % left, minutes to full, replace-around month) come from
+`src/lib/energy.ts`, not from a model: full-pack hours = 6.25 h × (pack Wh / 624) × health × cold factor ×
+drain trend, with a 20% reserve. The model's job is to read labels and explain these numbers in plain words.
+
+## IBM watsonx.ai
+
+Live and working. `server/index.ts` does a real IAM token exchange (`iam.cloud.ibm.com/identity/token`,
+cached until expiry), then calls `/ml/v1/text/chat?version=2024-10-08`. Two kinds of model are used:
+
+| Where in the app | Endpoint | Model | What it does |
+|---|---|---|---|
+| Onboarding O3 Scan, Add battery | `POST /api/scan` | Vision: `mistralai/mistral-small-3-1-24b-instruct-2503` (default) | Reads the battery label photo → capacity (Ah), voltage, Wh, date made, safety mark (UL 2849 / UL 2271), maker, model. Returns `isBatteryLabel: false` for non-labels (ID cards, people, screens). |
+| Onboarding O6 Charger | `POST /api/scan-charger` | Same vision models | Reads the charger's DC output (e.g. 54.6 V / 2 A), checked against the pack's voltage. |
+| Ask tab (A0–A4) | `POST /api/ask` | Granite: `ibm/granite-4-h-small` | Answers free-text questions about the rider's own batteries, in the rider's language. |
+| Today H12 Shift done | `POST /api/insight` (`kind: "tomorrow"`) | Granite | Writes "Tomorrow": which pack to start with, what to charge tonight. |
+| Calendar banner | `POST /api/insight` (`kind: "month"`) | Granite | One habit tip for the month, only after ≥ 3 charges this month. |
+
+Shift done marks the AI-written line ("Written by IBM watsonx from your rides"); the Calendar banner does not
+mark it yet. `/api/insight` also accepts `kind: "today"`, which no screen calls yet.
+
+### Grounding
+
+- **Ask and insights** get the rider's data as plain-language facts (`facts()` in `server/index.ts`), built from
+  `buildContext()` in `src/lib/askClient.ts`: shift, today's plan, each pack's level, hours left, health, safety
+  mark, replace-around month, overnight charges. Earlier versions passed raw fields and Granite confused hours
+  of riding with deliveries; stating the facts in sentences fixed that. The system prompt says to trust these
+  numbers over its own arithmetic and never invent numbers.
+- **Insights** also get the app's own rule-based sentence and are told to stay consistent with it.
+- **Stats and links** under an Ask answer (e.g. "when new 52 mi / now 38 mi", "Plan replacement") are computed
+  by the server from the same data, not generated by the model.
+- **Safety**: emergency words (smoke, fire, swelling, hissing, burning smell, also in Korean) never reach the
+  model. Both the app (`isEmergency`) and the server return a fixed "Get out now / call 911" answer, so it works
+  offline. The prompt forbids saying a damaged battery is safe and recommends certified packs.
+- **Label scan**: "Do not guess values that are not visible. Use null instead." Missing fields are listed
+  and the rider confirms or corrects every value (O4 "Is this right?") before anything is saved. Wh is derived
+  as V × Ah when only two of the three are printed.
+
+### Privacy
+
+The model sees no GPS, addresses or names: `buildContext()` sends battery facts, shift times, temperature and
+language only. Label photos are sent to watsonx for reading and are not stored by the server.
+
+### Fallbacks
+
+| Feature | Without credentials, or when watsonx fails |
+|---|---|
+| Label / charger scan | `no-model` / `unreadable` → O3c Scan failed shows the actual reason → O3b type the values in |
+| Ask | Built-in rule answers from the same facts (`source: "rules"`); offline → question queued (A4) and sent later |
+| Insights | The app's rule-based sentence is shown until (and unless) Granite answers |
+| Recall | Not an AI call: U.S. CPSC recalls database (`saferproducts.gov`). If it doesn't answer, the app says "Couldn't check now", never a fake "none found". |
+
+The server's `source` field (`"watsonx"` or `"rules"`) tells the app which one answered.
+
+### Setting this up fresh
+
+- **Env vars**: `WATSONX_APIKEY` (or `WATSONX_API_KEY`), `WATSONX_PROJECT_ID`, `WATSONX_URL`
+  (e.g. `https://us-south.ml.cloud.ibm.com`), `WATSONX_MODEL` (or `WATSONX_MODEL_ID`), optional
+  `WATSONX_VISION_MODEL`. `.env` is gitignored.
+- **Project ID must be the UUID**, from the watsonx.ai project's *Manage → General* tab, not the project name.
+- **Use `/ml/v1/text/chat`**, not `/ml/v1/text/generation` (deprecated; Granite 4 is chat-tuned). Images are
+  sent as `image_url` content parts in the same chat call.
+- **The vision model must support image chat in your project/region.** Free plans limit concurrent requests per
+  model, so on HTTP 429 / 5xx the server waits, retries once, then tries
+  `meta-llama/llama-4-maverick-17b-128e-instruct-fp8` and `mistralai/mistral-medium-2505`.
+- To see which models your account has:
+  ```bash
+  curl -s "$WATSONX_URL/ml/v1/foundation_model_specs?version=2024-10-08&limit=200" \
+    -H "Authorization: Bearer $TOKEN" | jq -r '.resources[].model_id'
+  ```
+
+## Native (Capacitor)
 
 ```bash
 npx cap add ios        # or android (needs Xcode / Android Studio)
@@ -28,32 +135,29 @@ VITE_API_BASE=https://<deployed-api> npm run build
 npx cap sync && npx cap open ios
 ```
 
-### Production (single server)
+## Production (single server)
 
 `npm start` builds the app and serves it plus `/api` from `server/index.ts` on `$PORT`.
 
-## How it works
+## Testing
 
-| Layer | What | Where |
-|---|---|---|
-| UI | React + Vite screens implemented from the Figma file (Onboarding, Today, Batteries, Calendar, Ask, Me) | `src/screens/*` |
-| State | Rider data on the device only (localStorage). Rides and locations are never sent anywhere. | `src/state/` |
-| Energy model | Transparent baseline: usable charge × full-pack hours (health × cold factor × drain trend), 20% reserve. Plans the shift, ride countdown, charge times, replace-around month. | `src/lib/energy.ts` |
-| Label scan | Camera photo → quick on-device quality check (dark / glare / blur) → IBM watsonx.ai vision model returns capacity, voltage, Wh, date made, safety mark, model. Photos are not stored. | `server/index.ts` (`/api/scan`), `src/lib/scanClient.ts` |
-| Ask Ciclo | IBM watsonx.ai chat (Granite) with a compact, location-free summary of the rider's batteries as context; safety words are handled on the device first (Get out / call 911) and work offline. | `server/index.ts`, `src/lib/askClient.ts` |
-| Hybrid app | Capacitor shell for iOS/Android around the same build | `capacitor.config.ts` |
+There is no automated test suite yet. `npm run typecheck` passes; `npm run lint` (oxlint) has no errors, only
+three React fast-refresh warnings. The flows
+were checked end to end in headless Chrome against the running app and live watsonx: empty phone → scan a
+real battery label photo → confirm → charger photo → recall check → Today → set shift → ride → correct level →
+end shift → AI "Tomorrow", plus a crawl that taps every button on every route, and a screen-by-screen
+comparison with the Figma frames. Those scripts are not part of the repo.
 
-### Honest limits (demo)
+## Honest limits
 
-- Battery labels are read from the photo by a watsonx.ai vision model (`/api/scan`); the rider confirms or corrects every value before it is saved.
-- Forecasts use the baseline model above, tuned to the demo data. A model trained on real ride logs (for example IBM Granite TTM time-series forecasting) is the next step, not part of this build.
+- Forecasts use the transparent baseline model above, tuned to the demo data. A model trained on real ride logs
+  (for example IBM Granite TTM time-series forecasting) is the next step, not part of this build.
 - Ciclo gives practical guidance, not a battery-safety guarantee.
+- The CPSC recalls API was unreachable during development, so the "found" path has not been seen live.
 - All rider data in the demo is fictional.
-
-## Usage flow
-
-See `docs/FLOW.md` for the real usage order (first launch → add batteries → learning week → daily shifts → replacement) and where AI is used.
 
 ## AI tools used
 
-See `docs/ibm-bob-usage.md`.
+- **IBM watsonx.ai**: runtime models (Granite for text, vision models for labels), as described above.
+- **IBM Bob**: see `docs/ibm-bob-usage.md`.
+- **Claude Code**: implementation of the screens from Figma, state, energy model and API server.
