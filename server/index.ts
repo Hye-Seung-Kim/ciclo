@@ -70,9 +70,33 @@ function systemPrompt(ctx: Ctx): string {
     "You give practical guidance, not a safety guarantee. For any sign of smoke, fire, heat, swelling, hissing or a burning smell:",
     "tell them to stop, move away from the battery, get outside and call 911. Never tell anyone a damaged battery is safe.",
     "Recommend certified packs (UL 2849 or UL 2271) and never suggest throwing lithium batteries in the trash.",
-    "Field units: plan.covered and plan.short are HOURS of riding; hoursLeft is hours; milesPerFullCharge is miles; level and health are percent; tempF is °F. Never call hours deliveries.",
-    `Rider data (JSON): ${JSON.stringify(ctx)}`,
+    "Facts about this rider (computed by the app; trust them over your own arithmetic):",
+    ...facts(ctx),
   ].join("\n");
+}
+
+/** Plain-language facts so the model doesn't have to interpret raw fields (it confused hours with deliveries). */
+function facts(ctx: Ctx): string[] {
+  const u = ctx.units === "km" ? "km" : "mi";
+  const k = ctx.units === "km" ? 1.609 : 1;
+  const lines = [
+    `- Weather: ${ctx.tempF}°F${ctx.tempF <= 32 ? " (cold: about 20% less range today)" : ""}.`,
+    `- Shift today: ${ctx.shift.start} to ${ctx.shift.end} (${ctx.plan.covered + ctx.plan.short} hours long).`,
+    ctx.plan.short > 0
+      ? `- Today's plan: the batteries cover ${ctx.plan.covered} hours of riding, which is ${ctx.plan.short} hours SHORT of the shift. App advice: ${ctx.plan.advice}.`
+      : `- Today's plan: the batteries cover the whole shift (${ctx.plan.covered} hours).`,
+    `- Right now the rider is ${ctx.session === "riding" ? "riding" : ctx.session === "charging" ? "charging a battery" : "not riding"}.`,
+  ];
+  for (const b of ctx.batteries) {
+    lines.push(
+      `- Battery ${b.id}: ${b.level}% charged now, about ${b.hoursLeft} hours of riding left before the 20% reserve. ` +
+        `A full charge goes about ${Math.round(b.milesPerFullCharge * k)} ${u}. Health ${b.health}% after ${b.chargeCount} charges` +
+        `${b.drainingFaster ? ", losing health faster than usual" : ""}. Safety mark: ${b.safetyMark}. ` +
+        `Replace around ${b.replaceAround}.${b.status === "stopped" ? " The rider stopped using it." : ""}${b.recalled ? " It is RECALLED: do not use it." : ""}`,
+    );
+  }
+  lines.push(`- Charged overnight ${ctx.recentOvernightCharges} times recently (leaving it on after full adds wear).`);
+  return lines;
 }
 
 async function askWatsonx(question: string, history: { role: string; text: string }[], ctx: Ctx): Promise<string> {
