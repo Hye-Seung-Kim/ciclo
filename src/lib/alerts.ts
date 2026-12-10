@@ -7,9 +7,23 @@ import { useEffect, useRef } from "react";
 import { useCiclo, useNow } from "../state/store";
 import { liveLevel, minutesLeft } from "./energy";
 
-function systemNotify(title: string, body: string) {
+function systemNotify(title: string, body: string, to?: string) {
+  if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
+  const opts = { body, icon: "/icon-192.png", badge: "/icon-192.png", data: { to }, tag: title };
+  // Android Chrome and installed iOS web apps only allow notifications through the service worker.
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.getRegistration().then((reg) => {
+      if (reg) return reg.showNotification(title, opts);
+      try {
+        new Notification(title, opts);
+      } catch {
+        /* not supported */
+      }
+    });
+    return;
+  }
   try {
-    if (typeof Notification !== "undefined" && Notification.permission === "granted") new Notification(title, { body, icon: "/icons/ciclo-orb.svg" });
+    new Notification(title, opts);
   } catch {
     /* not supported */
   }
@@ -31,7 +45,7 @@ export function useAlerts() {
     if (session.kind === "charging" && level >= 100 && settings.notify.unplug && !fired.current.has(key)) {
       fired.current.add(key);
       actions.notify({ title: `${b.id} is full`, body: "Unplug it now. Staying on the charger adds wear.", kind: "unplug", to: "/today/full" });
-      systemNotify(`Ciclo · ${b.id} is full`, "Unplug it now. Staying on the charger adds wear.");
+      systemNotify(`Ciclo · ${b.id} is full`, "Unplug it now. Staying on the charger adds wear.", "/today/full");
     }
     if (session.kind === "riding" && settings.notify.swap && !fired.current.has(key)) {
       const mins = minutesLeft(b, weather.tempF, level);
@@ -40,7 +54,7 @@ export function useAlerts() {
         fired.current.add(key);
         const body = spare ? `${b.id} has about ${Math.round(mins)} min left. Swap to ${spare.id} soon.` : `${b.id} has about ${Math.round(mins)} min left. Plan a charge.`;
         actions.notify({ title: "Swap soon", body, kind: "swap", to: "/today/swap" });
-        systemNotify("Ciclo · Swap soon", body);
+        systemNotify("Ciclo · Swap soon", body, "/today/swap");
       }
     }
   }, [now, session, settings, weather.tempF, state.batteries, actions]);

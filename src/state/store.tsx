@@ -6,6 +6,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useReducer,
 import type { AskMessage, Battery, CicloState, LogEntry, Place, Settings, Shift } from "./types";
 import { createEmpty, createSeed } from "./seed";
 import { liveLevel } from "../lib/energy";
+import { takeGpsMiles } from "../lib/rideTracker";
 
 const KEY = "ciclo:v2"; // v2: first launch starts empty (real batteries); demo data is opt-in
 
@@ -71,7 +72,10 @@ function useActions(state: CicloState, dispatch: (a: Action) => void) {
       dispatch({ type: "battery", id: s.batteryId, patch: { level } });
       if (s.kind === "riding") {
         const b = battery(s.batteryId)!;
-        log({ type: "ride", batteryId: b.id, fromLevel: s.startLevel, toLevel: level, minutes: mins, miles: Math.round((mins / 60) * 7.4 * 10) / 10 });
+        // Real GPS distance when it was tracked; otherwise time × average delivery pace (7.4 mph).
+        const gps = takeGpsMiles(s.startedAt);
+        const miles = gps ?? Math.round((mins / 60) * 7.4 * 10) / 10;
+        log({ type: "ride", batteryId: b.id, fromLevel: s.startLevel, toLevel: level, minutes: mins, miles, milesFrom: gps != null ? "gps" : "estimate" });
       } else {
         const b = battery(s.batteryId)!;
         log({ type: "charge", batteryId: b.id, fromLevel: s.startLevel, toLevel: level, minutes: mins, place: s.place });

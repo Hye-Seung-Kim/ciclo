@@ -48,6 +48,7 @@ src/
     api.ts          Charger scan, recall lookup, useInsight() (cached AI lines with rule-based fallback)
     alerts.ts       "Full, unplug" / "Swap soon" notifications
     weather.ts      Live temperature (Open-Meteo)
+    rideTracker.ts  GPS ride distance (running total only)
     image.ts        Photo → data URL (downscaled)
   screens/          onboarding · today · batteries · calendar · ask · me (one folder per tab, Figma frame ids in comments)
   ui/               Shared components (Screen, Sheet, Button, BatteryBadge…)
@@ -102,7 +103,14 @@ language only. Label photos are sent to watsonx for reading and are not stored b
 
 ## Live data (no demo values)
 
-- **Clock**: the desktop phone frame shows the real local time; on a phone the OS status bar is used.
+- **On a phone the app is the whole screen.** Any touch device, an installed home-screen app (PWA manifest) or the
+  Capacitor shell gets a full-screen layout with safe areas; the phone's own status bar (time, battery, signal)
+  shows above it. The mock status bar exists only in the desktop preview frame, and shows the real local time.
+- **Ride distance**: measured by GPS while a ride runs (`src/lib/rideTracker.ts`, location allowed): fixes worse than
+  50 m and impossible jumps are dropped, only the running total is kept, never the route. Without enough fixes it
+  falls back to time × 7.4 mph, and the log entry says which (`milesFrom: "gps" | "estimate"`).
+- **System notifications** ("full, unplug", "swap soon") go through a service worker (`public/sw.js`), which Android
+  Chrome requires; tapping one opens the matching screen.
 - **Weather**: `src/lib/weather.ts` reads the current temperature from [Open-Meteo](https://open-meteo.com) (no key)
   on launch, every 30 minutes and when the app returns to the foreground. It asks for the phone's position rounded
   to 0.1° (about 10 km) if location is allowed, otherwise the rider's borough (Me → profile), otherwise New York
@@ -165,6 +173,10 @@ comparison with the Figma frames. Those scripts are not part of the repo.
 
 - Forecasts use the transparent baseline model above, tuned to the demo data. A model trained on real ride logs
   (for example IBM Granite TTM time-series forecasting) is the next step, not part of this build.
+- **Battery %** is estimated from time, pack size, health and temperature; Ciclo has no connection to the bike.
+  The rider corrects it from the bike's display ("Bike shows a different %?").
+- **In the browser**, GPS and alerts only run while the app is open. Counting with the screen locked needs the
+  native shell with a background-location plugin. On iPhone, web notifications only work after "Add to Home Screen".
 - Ciclo gives practical guidance, not a battery-safety guarantee.
 - The CPSC recalls API was unreachable during development, so the "found" path has not been seen live.
 - All rider data in the demo is fictional.

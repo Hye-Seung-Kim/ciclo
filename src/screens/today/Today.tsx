@@ -168,7 +168,7 @@ function WeatherLine() {
     <div className={s.infoRow}>
       <button type="button" className={s.infoBtn} disabled={drop <= 0} onClick={() => navigate("/today/cold")} aria-label={drop > 0 ? `${t}°F, range down about ${drop}%. Cold weather tips` : undefined}>
         <Icon name="snow" size={16} />
-        <span className="t-sub">{drop > 0 ? `${t}°F · range down about ${drop}%` : `${t}°F · range as usual`}</span>
+        <span className="t-sub">{!state.weather.live ? "Checking the weather…" : drop > 0 ? `${t}°F · range down about ${drop}%` : `${t}°F · range as usual`}</span>
       </button>
     </div>
   );

@@ -8,6 +8,11 @@ if ((window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).
   document.documentElement.classList.add("native");
 }
 
+// Service worker for system notifications on phones (web only; the native shell doesn't use it).
+if ("serviceWorker" in navigator && !document.documentElement.classList.contains("native")) {
+  navigator.serviceWorker.register("/sw.js").catch(() => {});
+}
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <App />

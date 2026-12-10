@@ -65,8 +65,9 @@ img { display: block; }
 .c-brand { color: var(--color-brand); }
 .c-caution { color: var(--color-caution-text); }
 
-/* Device frame: on a desktop the app sits in a 393 × 852 phone frame with a status bar, so it reads like
-   the Figma screens. On a phone (or inside the Capacitor app) it fills the screen and uses the safe areas. */
+/* Device frame: on a desktop the app sits in a 393 × 852 phone frame with a mock status bar, so it reads like
+   the Figma screens. On any phone or tablet (touch screen), installed to the home screen, or inside the Capacitor
+   app it fills the screen, the mock status bar is hidden and the phone's own clock / battery show above it. */
 .device {
   position: relative;
   width: var(--device-w);
@@ -78,7 +79,7 @@ img { display: block; }
   box-shadow: 0 30px 80px rgb(14 16 20 / 0.25), 0 0 0 10px #111318;
   isolation: isolate;
 }
-@media (max-width: 520px), (display-mode: standalone) {
+@media (max-width: 520px), (hover: none) and (pointer: coarse), (display-mode: standalone) {
   body { background: var(--color-surface); }
   .device {
     width: 100%;

@@ -57,6 +57,8 @@ export interface LogEntry {
   fromLevel?: number;
   toLevel?: number;
   miles?: number;
+  /** Ride distance measured by GPS, or estimated from time × average pace. */
+  milesFrom?: "gps" | "estimate";
   minutes?: number;
   place?: Place;
   overnight?: boolean;
