@@ -397,7 +397,7 @@ async function readJson(req: IncomingMessage, limit = 100_000): Promise<unknown>
 const TYPES: Record<string, string> = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml",
   ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".json": "application/json", ".ico": "image/x-icon",
-  ".webmanifest": "application/manifest+json", ".woff2": "font/woff2",
+  ".mjs": "text/javascript", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2",
 };
 async function serveStatic(path: string, res: ServerResponse) {
   const safe = normalize(decodeURIComponent(path)).replace(/^(\.\.[/\\])+/, "");

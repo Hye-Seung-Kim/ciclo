@@ -115,8 +115,10 @@ language only. Label photos are sent to watsonx for reading and are not stored b
   on launch, every 30 minutes and when the app returns to the foreground. It asks for the phone's position rounded
   to 0.1° (about 10 km) if location is allowed, otherwise the rider's borough (Me → profile), otherwise New York
   City. A "Cold day" notification is posted at ≤ 32°F. The temperature drives the cold factor in the energy model.
-- **Map (H5)**: OpenStreetMap tiles around the phone's real position, with the range ring drawn to scale from the
-  miles the pack has left. The tile server sees which tiles are loaded; the position itself is not stored.
+- **Map (H5)**: a live vector map ([MapLibre GL](https://maplibre.org) with [OpenFreeMap](https://openfreemap.org)
+  "positron" tiles from OpenStreetMap data, no API key) centred on the phone's real position. The range the pack has
+  left is drawn as a real circle on the map, so it stays to scale when the rider pans or zooms. MapLibre loads only
+  when the map opens. The tile server sees which tiles are loaded; the position itself is not stored.
 - **Profile**: name and borough are set by the rider (Me → tap the profile card).
 - **Savings (C2)**: a new rider starts at $0 of a $500 goal; only "Load demo data" fills in the demo amounts.
 
