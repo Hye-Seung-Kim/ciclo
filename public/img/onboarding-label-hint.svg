@@ -1,0 +1,10 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="120" height="76" viewBox="0 0 120 76" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Label hint">
+<path id="Vector" d="M12 2H100C105.523 2 110 6.47715 110 12V64C110 69.5228 105.523 74 100 74H12C6.47715 74 2 69.5228 2 64V12C2 6.47715 6.47715 2 12 2Z" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" stroke="white" stroke-opacity="0.45"/>
+<path id="Vector_2" d="M116 26H114C112.895 26 112 26.8954 112 28V48C112 49.1046 112.895 50 114 50H116C117.105 50 118 49.1046 118 48V28C118 26.8954 117.105 26 116 26Z" fill="white" fill-opacity="0.4"/>
+<path id="Vector_3" d="M67 18H21C19.3431 18 18 19.3431 18 21C18 22.6569 19.3431 24 21 24H67C68.6569 24 70 22.6569 70 21C70 19.3431 68.6569 18 67 18Z" fill="white" fill-opacity="0.4"/>
+<path id="Vector_4" d="M51 32H21C19.3431 32 18 33.3431 18 35C18 36.6569 19.3431 38 21 38H51C52.6569 38 54 36.6569 54 35C54 33.3431 52.6569 32 51 32Z" fill="white" fill-opacity="0.4"/>
+<path id="Vector_5" d="M59 46H21C19.3431 46 18 47.3431 18 49C18 50.6569 19.3431 52 21 52H59C60.6569 52 62 50.6569 62 49C62 47.3431 60.6569 46 59 46Z" fill="white" fill-opacity="0.4"/>
+<path id="Vector_6" d="M77 40H93C94.6569 40 96 41.3431 96 43V55C96 56.6569 94.6569 58 93 58H77C75.3431 58 74 56.6569 74 55V43C74 41.3431 75.3431 40 77 40Z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke="white" stroke-opacity="0.45"/>
+</g>
+</svg>

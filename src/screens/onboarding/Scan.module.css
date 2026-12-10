@@ -1,0 +1,128 @@
+/* O3 Scan battery label — Figma 3066:425 (and the backdrop of O3c / O4–O6 / O8). */
+.screen { background: linear-gradient(to bottom, #1e1f21, #0b0b0c); overflow: hidden; }
+.content { gap: 0; padding-bottom: calc(40px + var(--bottom-inset)); }
+
+.video {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  object-fit: cover;
+  background: #000;
+}
+
+.hidden { visibility: hidden; }
+.still {
+  position: absolute; left: 50%; top: 140px;
+  width: 281px; height: 380px;
+  margin-left: -140.5px;
+  border-radius: 12px;
+  object-fit: cover;
+  background: #2b2b2b;
+}
+
+/* Top bar */
+.top { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; }
+.glass {
+  flex: none;
+  display: flex; align-items: center; justify-content: center;
+  width: 40px; height: 40px;
+  border-radius: 12px;
+  background: #ffffff24;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  transition: background 150ms ease, transform 120ms ease;
+}
+.glass:active { transform: scale(0.94); }
+.glass:disabled { opacity: 0.5; }
+.glassOn { background: var(--color-card); }
+.glassOn img { filter: invert(1); }
+.title { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.titleText { font-size: 16px; font-weight: 600; line-height: normal; color: var(--color-card); }
+.dashes { display: flex; gap: 4px; }
+.dashes span { width: 18px; height: 3px; border-radius: 2px; background: #ffffff40; }
+.dashes .dashOn { background: #fff; }
+
+.grow { flex: 1 1 0; min-height: 16px; }
+
+/* Middle: instruction, viewfinder, status pill, tip */
+.mid {
+  position: relative;
+  z-index: 1;
+  display: flex; flex-direction: column; align-items: center;
+  transition: transform 320ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+.midRaised { transform: translateY(-70px); }
+.fit { position: relative; z-index: 2; width: 100%; text-align: center; font-size: 16px; font-weight: 500; color: var(--color-card); }
+
+.vf { position: relative; flex: none; width: 269px; height: 198px; margin-top: 21px; }
+.area {
+  position: absolute; inset: 4px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #ffffff0a;
+}
+/* With a live camera the frame is a clear window and the rest of the picture is dimmed. */
+.areaCut { background: transparent; box-shadow: 0 0 0 200vmax rgb(14 16 20 / 0.55); }
+.photo { width: 100%; height: 100%; object-fit: cover; }
+.hint { position: absolute; left: 74.5px; top: 61px; }
+.corners { position: absolute; left: 0; top: 0; }
+
+.scanLine {
+  position: absolute; left: 16px; top: 121.8px;
+  width: 237px; height: 2px;
+  border-radius: 1px;
+  background: linear-gradient(to right, #2e5bff00, #5b7cff 50%, #2e5bff00);
+  box-shadow: 0 0 12px 0 #5b7cffe6;
+  animation: sweep 1.4s ease-in-out infinite alternate;
+}
+@keyframes sweep {
+  from { transform: translateY(-96px); }
+  to { transform: translateY(54px); }
+}
+
+/* O3c "label with glare" placeholder */
+.glare {
+  position: absolute; left: 39.5px; top: 39px;
+  width: 190px; height: 120px;
+  overflow: hidden;
+  border: 1.5px solid #ffffff59;
+  border-radius: 10px;
+  background: #ffffff0f;
+}
+.glare span { position: absolute; left: 14.5px; border-radius: 4px; background: #ffffff47; }
+.glare i {
+  position: absolute; left: 28px; top: -61px;
+  width: 70px; height: 240px;
+  background: linear-gradient(to right, #ffffff00, #ffffffd9 50%, #ffffff00);
+  filter: blur(5px);
+  transform: rotate(30deg);
+}
+
+.pill {
+  position: relative; z-index: 2;
+  display: flex; align-items: center; gap: 8px;
+  margin-top: 20px;
+  padding: 8px 14px 8px 12px;
+  border-radius: 999px;
+  background: var(--color-card);
+  color: var(--color-ink);
+  font-size: 14px; font-weight: 500; line-height: normal;
+  white-space: nowrap;
+}
+.tip { position: relative; z-index: 2; margin-top: 15px; padding: 0 8px; text-align: center; font-size: 14px; line-height: normal; color: #b5bac4; }
+
+/* Bottom controls */
+.controls { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; height: 80px; margin: 0 8px; }
+.side { display: flex; align-items: center; justify-content: center; width: 110px; height: 52px; }
+.shutter { flex: none; width: 76px; height: 76px; border-radius: 50%; transition: transform 120ms ease; }
+.shutter:active { transform: scale(0.94); }
+.shutter:disabled { opacity: 0.6; cursor: default; }
+.file { display: none; }
+
+.flashFx { position: absolute; inset: 0; z-index: 5; background: #fff; animation: flash 220ms ease-out both; pointer-events: none; }
+@keyframes flash { from { opacity: 0.9; } to { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .scanLine { animation: none; }
+  .mid { transition: none; }
+  .flashFx { display: none; }
+}

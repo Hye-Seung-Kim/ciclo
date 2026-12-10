@@ -14,7 +14,8 @@ type Action =
   | { type: "patch"; patch: Partial<CicloState> }
   | { type: "battery"; id: string; patch: Partial<Battery> }
   | { type: "log"; entry: LogEntry }
-  | { type: "settings"; patch: Partial<Settings> };
+  | { type: "settings"; patch: Partial<Settings> }
+  | { type: "draft"; patch: Partial<Battery> };
 
 function reducer(s: CicloState, a: Action): CicloState {
   switch (a.type) {
@@ -28,6 +29,9 @@ function reducer(s: CicloState, a: Action): CicloState {
       return { ...s, log: [...s.log, a.entry] };
     case "settings":
       return { ...s, settings: { ...s.settings, ...a.patch } };
+    case "draft":
+      // Merge inside the reducer so several updates in one event all apply.
+      return { ...s, draft: { ...(s.draft ?? { id: "D" }), ...a.patch } };
   }
 }
 
@@ -77,6 +81,8 @@ function useActions(state: CicloState, dispatch: (a: Action) => void) {
     };
 
     return {
+      /** Escape hatch for flow-specific state changes not covered below. */
+      patchState: (patch: Partial<CicloState>) => dispatch({ type: "patch", patch }),
       battery,
       /** Live level of a pack, including an active ride or charge. */
       level: current,
@@ -91,7 +97,7 @@ function useActions(state: CicloState, dispatch: (a: Action) => void) {
         dispatch({ type: "patch", patch: { draft: { id: letter } } });
         return letter;
       },
-      updateDraft: (patch: Partial<Battery>) => dispatch({ type: "patch", patch: { draft: { ...(state.draft ?? { id: "D" }), ...patch } } }),
+      updateDraft: (patch: Partial<Battery>) => dispatch({ type: "draft", patch }),
       commitDraft: () => {
         const d = state.draft;
         if (!d) return;

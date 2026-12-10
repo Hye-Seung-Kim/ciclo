@@ -24,7 +24,7 @@ export function coldFactor(tempF: number): number {
 }
 
 export function fullHours(b: Battery, tempF: number): number {
-  const drain = b.drainingFaster ? 0.7 : 1;
+  const drain = b.drainingFaster ? 0.85 : 1;
   return BASE_HOURS * (b.health / 100) * coldFactor(tempF) * drain;
 }
 

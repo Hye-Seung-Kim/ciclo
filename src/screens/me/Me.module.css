@@ -1,0 +1,111 @@
+/* Me flow (Figma M1, M2, M3, N3). Fallbacks for colours missing from the shared tokens:
+   danger #d92d20, danger-tint #fff0ef, caution-tint #fff4dc. */
+
+.card {
+  display: flex; flex-direction: column;
+  width: 100%;
+  padding: 20px;
+  background: var(--color-card);
+  border-radius: 12px;
+}
+.gap12 { gap: 12px; }
+.divider { height: 1px; width: 100%; background: var(--color-line); flex: none; }
+
+.row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 28px; text-align: left; }
+.row > img { flex: none; }
+.rowTop { align-items: flex-start; }
+button.row:active { opacity: 0.6; }
+.rowLabel { flex: 1 1 auto; min-width: 0; font-size: 16px; line-height: 1.3; letter-spacing: -0.08px; }
+.value { flex: none; font-size: 16px; line-height: 1.3; letter-spacing: -0.08px; color: var(--color-text-secondary); }
+
+/* Profile */
+.avatar {
+  flex: none;
+  display: flex; align-items: center; justify-content: center;
+  width: 52px; height: 52px;
+  border-radius: 8px;
+  background: var(--color-brand);
+  color: var(--color-card);
+  font-size: 16px; font-weight: 600; letter-spacing: -0.08px;
+}
+.stack { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.name { font-size: 16px; font-weight: 500; line-height: 1.3; letter-spacing: -0.08px; }
+.sub { font-size: 14px; line-height: 1.3; letter-spacing: -0.07px; color: var(--color-text-secondary); }
+
+/* Notifications card */
+.cardHead { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.cardLabel { font-size: 14px; font-weight: 400; line-height: 1.3; letter-spacing: -0.07px; color: var(--color-text-secondary); }
+.seeAll { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; line-height: 1.3; letter-spacing: -0.07px; color: var(--color-brand); }
+.unreadDot { width: 8px; height: 8px; border-radius: 50%; background: var(--color-brand); }
+/* Shared Toggle is 51×31; Figma M1 uses 48×28. */
+.toggleBox { flex: none; display: flex; width: 48px; height: 28px; }
+.toggleBox > button { transform: scale(0.9412, 0.9032); transform-origin: 0 0; }
+
+/* Distance segmented (compact, Figma M1) */
+.seg { flex: none; display: flex; gap: 4px; padding: 4px; background: var(--color-line); border-radius: 8px; }
+.segBtn {
+  padding: 6px 14px;
+  border-radius: 4px;
+  font-size: 14px; line-height: 1.3; letter-spacing: -0.07px;
+  color: var(--color-text-secondary);
+  transition: background 150ms ease, color 150ms ease;
+}
+.segOn { background: var(--color-card); color: var(--color-ink); font-weight: 500; }
+
+.privacy { flex: 1 1 auto; font-size: 14px; line-height: 1.5; letter-spacing: -0.07px; }
+.danger { flex: 1 1 auto; font-size: 16px; font-weight: 500; line-height: 1.3; letter-spacing: -0.08px; color: var(--color-danger, #d92d20); }
+
+.reset {
+  align-self: center;
+  margin-top: 8px;
+  padding: 8px 12px;
+  font-size: 12px; line-height: 1.3; letter-spacing: -0.06px;
+  color: var(--color-text-muted);
+  opacity: 0.8;
+}
+
+/* M2 dialog */
+.dialogIcon {
+  display: flex; align-items: center; justify-content: center;
+  width: 52px; height: 52px;
+  border-radius: 14px;
+  background: var(--color-danger-tint, #fff0ef);
+}
+.dialogTitle { font-size: 20px; font-weight: 600; line-height: 1.3; letter-spacing: -0.1px; }
+.dialogBody { font-size: 14px; line-height: 1.5; letter-spacing: -0.07px; color: var(--color-text-secondary); }
+.dialogGap { height: 4px; }
+.dangerBtn, .cancelBtn {
+  width: 100%;
+  padding: 15px 16px;
+  border-radius: 12px;
+  font-size: 16px; font-weight: 500; line-height: 1.3; letter-spacing: -0.08px;
+  text-align: center;
+  transition: transform 120ms ease;
+}
+.dangerBtn:active, .cancelBtn:active { transform: scale(0.98); }
+.dangerBtn { background: var(--color-danger, #d92d20); color: var(--color-card); }
+.cancelBtn { background: var(--color-card); border: 1px solid var(--color-line); }
+
+/* M3 Language */
+.note { font-size: 14px; line-height: 1.5; letter-spacing: -0.07px; color: var(--color-text-secondary); }
+.list { display: flex; flex-direction: column; width: 100%; padding: 4px 16px; background: var(--color-card); border-radius: 12px; }
+.langRow { display: flex; align-items: center; gap: 12px; width: 100%; padding: 13px 0; text-align: left; }
+.langRow > img { flex: none; }
+.langNative { font-size: 16px; line-height: 1.3; letter-spacing: -0.08px; }
+.langOn { font-weight: 600; }
+.langEnglish { font-size: 13px; line-height: 1.3; letter-spacing: -0.065px; color: var(--color-text-secondary); }
+.mixed { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500; line-height: 1.3; letter-spacing: -0.07px; color: var(--color-brand); }
+
+/* N3 Notifications */
+.groupTitle { font-size: 14px; font-weight: 500; line-height: 1.3; letter-spacing: -0.07px; color: var(--color-text-secondary); }
+.nRow { display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 14px 0; text-align: left; }
+button.nRow:active { opacity: 0.6; }
+.nIcon { flex: none; display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 12px; background: var(--color-brand-tint); }
+.nIconCaution { background: var(--color-caution-tint, #fff4dc); }
+.nStack { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.nHead { display: flex; align-items: center; gap: 8px; width: 100%; }
+.nTitle { flex: 1 1 auto; min-width: 0; font-size: 16px; font-weight: 500; line-height: 1.3; letter-spacing: -0.08px; }
+.nTime { flex: none; font-size: 12px; line-height: 1.3; letter-spacing: -0.06px; color: var(--color-text-muted); }
+.nBody { font-size: 14px; line-height: 1.45; letter-spacing: -0.07px; color: var(--color-text-secondary); }
+.nDot { flex: none; width: 8px; height: 8px; margin-top: 4px; border-radius: 50%; background: var(--color-brand); }
+.empty { font-size: 14px; line-height: 1.5; color: var(--color-text-secondary); }

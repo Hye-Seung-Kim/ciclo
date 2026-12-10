@@ -48,7 +48,9 @@ export function buildContext(state: CicloState) {
 export async function ask(question: string, state: CicloState, signal?: AbortSignal): Promise<AskAnswer> {
   if (typeof navigator !== "undefined" && navigator.onLine === false) throw new Error("offline");
   const history = state.ask.filter((m) => !m.pending).slice(-8).map((m) => ({ role: m.role, text: m.text }));
-  const res = await fetch("/api/ask", {
+  // Same origin on the web; the deployed API URL inside the Capacitor app (VITE_API_BASE).
+  const base = (import.meta.env.VITE_API_BASE as string | undefined) ?? "";
+  const res = await fetch(`${base}/api/ask`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ question, history, context: buildContext(state) }),

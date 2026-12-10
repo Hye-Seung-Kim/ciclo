@@ -25,11 +25,11 @@ function seedLog(): LogEntry[] {
   // 28 days of shifts: ride on A then C, B for the tail; charges at home overnight or at the shop.
   for (let d = 27; d >= 1; d--) {
     if (d % 7 === 3) continue; // a day off each week
-    const miles = 14 + ((d * 7) % 9);
+    const miles = 36 + ((d * 7) % 9); // ~40 mi a day: ~21 mi per full charge, as in the Figma summary
     log.push({ id: id(), at: at(d, 11), type: "shift", minutes: 600 });
-    log.push({ id: id(), at: at(d, 11, 5), type: "ride", batteryId: "A", miles: Math.round(miles * 0.45), fromLevel: 100, toLevel: 24 });
+    log.push({ id: id(), at: at(d, 11, 5), type: "ride", batteryId: "A", miles: Math.round(miles * 0.42), fromLevel: 100, toLevel: 24 });
     log.push({ id: id(), at: at(d, 14, 40), type: "swap", batteryId: "A", toBatteryId: "C", fromLevel: 24, toLevel: 100 });
-    log.push({ id: id(), at: at(d, 14, 45), type: "ride", batteryId: "C", miles: Math.round(miles * 0.4), fromLevel: 100, toLevel: 22 });
+    log.push({ id: id(), at: at(d, 14, 45), type: "ride", batteryId: "C", miles: Math.round(miles * 0.42), fromLevel: 100, toLevel: 22 });
     log.push({ id: id(), at: at(d, 18, 30), type: "swap", batteryId: "C", toBatteryId: "B", fromLevel: 22, toLevel: 100 });
     log.push({ id: id(), at: at(d, 18, 35), type: "ride", batteryId: "B", miles: Math.round(miles * 0.15), fromLevel: 100, toLevel: 30 });
     const overnight = d % 5 === 0;
@@ -67,13 +67,13 @@ export function createSeed(): CicloState {
       },
       {
         id: "OA", name: "Old A", level: 0, health: 62, capacityAh: 10, voltage: 48, made: "2021-01",
-        safetyMark: "unknown", chargeCount: 410, inUseSince: "2021-03-01T00:00:00.000Z", status: "retired",
-        retired: { at: "2022-05-01T00:00:00.000Z", reason: "replaced", returnedTo: "Bike shop" },
+        safetyMark: "unknown", chargeCount: 410, inUseSince: "2021-03-01T12:00:00.000Z", status: "retired",
+        retired: { at: "2022-05-01T12:00:00.000Z", reason: "replaced", returnedTo: "Bike shop" },
       },
       {
         id: "OB", name: "Old B", level: 0, health: 66, capacityAh: 13, voltage: 48, made: "2024-01",
-        safetyMark: "UL 2271", chargeCount: 330, inUseSince: "2024-06-01T00:00:00.000Z", status: "retired",
-        retired: { at: "2025-05-01T00:00:00.000Z", reason: "replaced", returnedTo: "SAFE Disposal event" },
+        safetyMark: "UL 2271", chargeCount: 330, inUseSince: "2024-06-01T12:00:00.000Z", status: "retired",
+        retired: { at: "2025-05-01T12:00:00.000Z", reason: "replaced", returnedTo: "SAFE Disposal event" },
       },
     ],
     session: { kind: "idle" },

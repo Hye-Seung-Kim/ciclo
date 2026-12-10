@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { BrowserRouter, Navigate, useRoutes } from "react-router-dom";
 import { CicloProvider, useCiclo } from "./state/store";
 import { routes as onboarding } from "./screens/onboarding/routes";
@@ -13,6 +14,11 @@ function Home() {
 }
 
 function AppRoutes() {
+  const { state } = useCiclo();
+  // The rider's language (M3) applies app-wide.
+  useEffect(() => {
+    document.documentElement.lang = state.settings.language;
+  }, [state.settings.language]);
   return useRoutes([
     { path: "/", element: <Home /> },
     ...onboarding,

@@ -14,6 +14,9 @@
   --color-caution: #ffb020;
   --color-caution-text: #7a4b00;
   --color-dim: #0e101466;
+  --color-caution-tint: #fff4dc;
+  --color-danger: #d92d20;
+  --color-danger-tint: #fff0ef;
 
   --radius-card: 12px;
   --radius-sheet: 20px;

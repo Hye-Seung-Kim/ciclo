@@ -1,0 +1,12 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="316" height="316" viewBox="0 0 316 316" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Orb glow" opacity="0.22" filter="url(#filter0_f_0_54)">
+<circle cx="158" cy="158" r="110" fill="#5B7CFF"/>
+</g>
+<defs>
+<filter id="filter0_f_0_54" x="0" y="0" width="316" height="316" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feBlend mode="normal" in="SourceGraphic" in2="BackgroundImageFix" result="shape"/>
+<feGaussianBlur stdDeviation="24" result="effect1_foregroundBlur_0_54"/>
+</filter>
+</defs>
+</svg>
