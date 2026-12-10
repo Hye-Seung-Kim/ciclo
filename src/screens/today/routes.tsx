@@ -4,6 +4,7 @@ import MapScreen from "./MapScreen";
 import Pattern from "./Pattern";
 import Full from "./Full";
 import Done from "./Done";
+import LevelSheet from "./Level";
 import { BumpSheet, ChargeSheet, ColdSheet, LocationOffSheet, ShiftSheet, SwapSheet } from "./Sheets";
 
 /** Routes for this flow. See docs/BUILD-NOTES.md for the path table. */
@@ -19,4 +20,5 @@ export const routes: RouteObject[] = [
   { path: "/today/location-off", element: <LocationOffSheet /> }, // H11
   { path: "/today/done", element: <Done /> }, // H12
   { path: "/today/cold", element: <ColdSheet /> }, // H13
+  { path: "/today/level", element: <LevelSheet /> }, // Update charge level (?battery=B&back=/batteries/B)
 ];

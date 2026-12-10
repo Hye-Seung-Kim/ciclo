@@ -50,6 +50,10 @@ npx cap sync && npx cap open ios
 - Ciclo gives practical guidance, not a battery-safety guarantee.
 - All rider data in the demo is fictional.
 
+## Usage flow
+
+See `docs/FLOW.md` for the real usage order (first launch → add batteries → learning week → daily shifts → replacement) and where AI is used.
+
 ## AI tools used
 
 See `docs/ibm-bob-usage.md`.

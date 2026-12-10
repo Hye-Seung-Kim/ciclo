@@ -21,7 +21,9 @@ const WX_URL = (process.env.WATSONX_URL ?? "https://us-south.ml.cloud.ibm.com").
 const MODEL = process.env.WATSONX_MODEL ?? process.env.WATSONX_MODEL_ID ?? "ibm/granite-4-h-small";
 const WX_VERSION = process.env.WATSONX_VERSION ?? "2024-10-08";
 /** Vision model for reading battery labels (must support image_chat in your watsonx project). */
-const VISION_MODEL = process.env.WATSONX_VISION_MODEL ?? "meta-llama/llama-4-maverick-17b-128e-instruct-fp8";
+const VISION_MODEL = process.env.WATSONX_VISION_MODEL ?? "mistralai/mistral-small-3-1-24b-instruct-2503";
+/** Tried in order when a model is rate-limited (free plans cap concurrent requests per model). */
+const VISION_MODELS = [VISION_MODEL, "meta-llama/llama-4-maverick-17b-128e-instruct-fp8", "mistralai/mistral-medium-2505"].filter((m, i, a) => a.indexOf(m) === i);
 const DIST = fileURLToPath(new URL("../dist/", import.meta.url));
 
 type Ctx = {
@@ -232,32 +234,7 @@ async function handleScan(body: { image?: string }): Promise<ScanResult> {
   if (!/^data:image\/(jpeg|png|webp);base64,/.test(image)) throw Object.assign(new Error("image (data URL) required"), { status: 400 });
   if (!APIKEY || !PROJECT_ID) return { ok: false, reason: "no-model", message: "Label reading needs IBM watsonx.ai. Type the values in instead." };
 
-  const access = await iamToken();
-  const res = await fetch(`${WX_URL}/ml/v1/text/chat?version=${WX_VERSION}`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json", Accept: "application/json" },
-    body: JSON.stringify({
-      model_id: VISION_MODEL,
-      project_id: PROJECT_ID,
-      max_tokens: 300,
-      temperature: 0,
-      messages: [
-        {
-          role: "user",
-          content: [
-            { type: "text", text: SCAN_PROMPT },
-            { type: "image_url", image_url: { url: image } },
-          ],
-        },
-      ],
-    }),
-  });
-  if (!res.ok) {
-    console.warn("[scan] watsonx", res.status, (await res.text()).slice(0, 300));
-    return { ok: false, reason: "unreadable", message: "Couldn't read the label right now. Try again or type it in." };
-  }
-  const j = (await res.json()) as { choices?: { message?: { content?: string } }[] };
-  const raw = parseJsonLoose(j.choices?.[0]?.message?.content ?? "");
+  const raw = await visionJson(SCAN_PROMPT, image);
   if (!raw) return { ok: false, reason: "unreadable", message: "Couldn't read the label. Try again with less glare." };
   if (raw.isBatteryLabel === false) return { ok: false, reason: "not-a-label", message: "That doesn't look like a battery label." };
 
@@ -277,6 +254,130 @@ async function handleScan(body: { image?: string }): Promise<ScanResult> {
   if (!fields.capacityAh && !fields.voltage) return { ok: false, reason: "unreadable", message: "Couldn't find the capacity or voltage on the label." };
   const missing = (["capacityAh", "voltage", "made"] as const).filter((k) => fields[k] == null);
   return { ok: true, fields, missing, source: "watsonx" };
+}
+
+/* ---------------- Charger label (watsonx vision) ---------------- */
+
+const CHARGER_PROMPT = `You read the label of a lithium battery charger (e-bike / scooter charger brick) from a photo.
+Return ONLY JSON: {"isChargerLabel": boolean, "outputV": number|null, "outputA": number|null, "inputV": string|null, "safetyMark": string|null}
+- outputV / outputA: the OUTPUT (DC) rating, e.g. "Output: 54.6V ⎓ 2A" → 54.6 and 2. Not the input (100-240V AC).
+- isChargerLabel is false if this is not a charger label (for example a battery label, a person, a document).
+- Do not guess. Use null when not visible.`;
+
+async function visionJson(prompt: string, image: string, maxTokens = 300): Promise<Record<string, unknown> | null> {
+  const access = await iamToken();
+  for (const model of VISION_MODELS) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const res = await fetch(`${WX_URL}/ml/v1/text/chat?version=${WX_VERSION}`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          model_id: model,
+          project_id: PROJECT_ID,
+          max_tokens: maxTokens,
+          temperature: 0,
+          messages: [{ role: "user", content: [{ type: "text", text: prompt }, { type: "image_url", image_url: { url: image } }] }],
+        }),
+      });
+      if (res.ok) {
+        const j = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+        return parseJsonLoose(j.choices?.[0]?.message?.content ?? "");
+      }
+      const body = (await res.text()).slice(0, 200);
+      console.warn(`[vision] ${model} ${res.status} ${body}`);
+      if (res.status !== 429 && res.status < 500) return null;
+      if (attempt === 0) await new Promise((r) => setTimeout(r, 1500));
+    }
+  }
+  return null;
+}
+
+async function handleChargerScan(body: { image?: string }) {
+  const image = String(body.image ?? "");
+  if (!/^data:image\/(jpeg|png|webp);base64,/.test(image)) throw Object.assign(new Error("image (data URL) required"), { status: 400 });
+  if (!APIKEY || !PROJECT_ID) return { ok: false, reason: "no-model", message: "Label reading needs IBM watsonx.ai. Type the output in instead." };
+  const raw = await visionJson(CHARGER_PROMPT, image);
+  if (!raw) return { ok: false, reason: "unreadable", message: "Couldn't read the charger label. Try again or type it in." };
+  if (raw.isChargerLabel === false) return { ok: false, reason: "not-a-label", message: "That doesn't look like a charger label." };
+  const outputV = num(raw.outputV);
+  const outputA = num(raw.outputA);
+  if (!outputV) return { ok: false, reason: "unreadable", message: "Couldn't find the output voltage on the label." };
+  return { ok: true, fields: { outputV, outputA: outputA ?? null }, source: "watsonx" };
+}
+
+/* ---------------- Recall check (U.S. CPSC recalls database) ---------------- */
+
+async function handleRecall(q: { maker?: string; model?: string }) {
+  const terms = [q.maker, q.model].filter((t): t is string => !!t && t.trim().length > 1).map((t) => t.trim());
+  if (!terms.length) return { status: "unknown", message: "No maker or model on the label to look up.", recalls: [] };
+  try {
+    const found: { title: string; date: string; url: string }[] = [];
+    for (const term of terms) {
+      const url = `https://www.saferproducts.gov/RestWebServices/Recall?format=json&RecallTitle=${encodeURIComponent(term)}`;
+      const res = await fetch(url, { signal: AbortSignal.timeout(12_000) });
+      const data = (await res.json()) as unknown;
+      if (!Array.isArray(data) || (data.length === 1 && typeof data[0] === "string")) throw new Error("cpsc unavailable");
+      for (const r of data as { Title?: string; RecallDate?: string; URL?: string; Products?: { Name?: string }[] }[]) {
+        const text = `${r.Title ?? ""} ${(r.Products ?? []).map((p) => p.Name).join(" ")}`;
+        if (/batter|e-?bike|scooter|lithium/i.test(text)) found.push({ title: r.Title ?? "Recall", date: (r.RecallDate ?? "").slice(0, 10), url: r.URL ?? "https://www.cpsc.gov/Recalls" });
+      }
+    }
+    return found.length
+      ? { status: "found", message: `${found.length} recall${found.length > 1 ? "s" : ""} match this label.`, recalls: found.slice(0, 5) }
+      : { status: "none", message: `No CPSC recalls match ${terms.join(" ")}.`, recalls: [] };
+  } catch (e) {
+    console.warn("[recall]", (e as Error).message);
+    return { status: "unavailable", message: "The recall database didn't answer. Ciclo will check again later.", recalls: [] };
+  }
+}
+
+/* ---------------- Insights (watsonx Granite): short coaching lines grounded in the rider's log ---------------- */
+
+const INSIGHT_ASK: Record<string, string> = {
+  tomorrow:
+    "Write the rider's plan for tomorrow in ONE or TWO short sentences: which battery to start with, what to charge tonight, and to unplug at full. Use the battery letters.",
+  month:
+    "Write ONE short sentence (max 22 words) with the single most useful habit change for this month, based on the charging facts. Be specific (numbers, battery letters).",
+  today:
+    "Write ONE short sentence (max 20 words) explaining today's plan to the rider: why this order or what to charge when.",
+};
+
+async function handleInsight(body: { kind?: string; context?: Ctx; facts?: string[]; fallback?: string }) {
+  const kind = String(body.kind ?? "");
+  const fallback = String(body.fallback ?? "").slice(0, 400);
+  if (!INSIGHT_ASK[kind] || !body.context) throw Object.assign(new Error("kind and context required"), { status: 400 });
+  if (!APIKEY || !PROJECT_ID) return { text: fallback, source: "rules" };
+  try {
+    const ctx = body.context;
+    const access = await iamToken();
+    const messages = [
+      {
+        role: "system",
+        content: [
+          "You are Ciclo, a battery coach for e-bike delivery riders. Plain words, no markdown, no greetings.",
+          `Reply in ${LANG[ctx.language] ?? "English"}.`,
+          "Only use the facts below. Never invent numbers. Never promise a battery is safe.",
+          "Facts:",
+          ...facts(ctx),
+          ...(body.facts ?? []).slice(0, 20).map((f) => `- ${String(f).slice(0, 200)}`),
+          fallback ? `- The app's own rule-based advice is: "${fallback}" (stay consistent with it).` : "",
+        ].join("\n"),
+      },
+      { role: "user", content: INSIGHT_ASK[kind] },
+    ];
+    const res = await fetch(`${WX_URL}/ml/v1/text/chat?version=${WX_VERSION}`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ model_id: MODEL, project_id: PROJECT_ID, messages, max_tokens: 120, temperature: 0.2 }),
+    });
+    if (!res.ok) throw new Error(`watsonx ${res.status}`);
+    const j = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+    const text = j.choices?.[0]?.message?.content?.trim().replace(/^["']|["']$/g, "");
+    return text ? { text, source: "watsonx" } : { text: fallback, source: "rules" };
+  } catch (e) {
+    console.warn("[insight]", (e as Error).message);
+    return { text: fallback, source: "rules" };
+  }
 }
 
 /* ---------------- HTTP ---------------- */
@@ -318,6 +419,9 @@ createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", "http://localhost");
   try {
     if (url.pathname === "/api/health") return send(res, 200, { ok: true, backend: APIKEY && PROJECT_ID ? `watsonx:${MODEL}` : "rules", vision: APIKEY && PROJECT_ID ? VISION_MODEL : null });
+    if (url.pathname === "/api/scan-charger" && req.method === "POST") return send(res, 200, await handleChargerScan((await readJson(req, 6_000_000)) as never));
+    if (url.pathname === "/api/recall") return send(res, 200, await handleRecall({ maker: url.searchParams.get("maker") ?? "", model: url.searchParams.get("model") ?? "" }));
+    if (url.pathname === "/api/insight" && req.method === "POST") return send(res, 200, await handleInsight((await readJson(req)) as never));
     if (url.pathname === "/api/scan" && req.method === "POST") return send(res, 200, await handleScan((await readJson(req, 6_000_000)) as never));
     if (url.pathname === "/api/ask" && req.method === "POST") return send(res, 200, await handleAsk((await readJson(req)) as never));
     if (url.pathname.startsWith("/api/")) return send(res, 404, { error: "not found" });

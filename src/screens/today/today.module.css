@@ -212,3 +212,11 @@
 .glow22 .glowFill { display: block; }
 .fullContent { align-items: center; gap: 16px; text-align: center; padding-top: calc(var(--top-inset) + 56px); }
 .doneContent { padding-bottom: calc(113px + var(--bottom-inset)); }
+
+/* Update charge level sheet */
+.levelLabel { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; }
+.levelRange { width: 100%; accent-color: var(--color-brand); height: 28px; }
+.quickRow { display: flex; gap: 6px; width: 100%; }
+.quick { flex: 1 0 0; padding: 10px 0; border-radius: 10px; background: var(--color-fill-soft); font-size: 14px; font-weight: 500; text-align: center; }
+.quickOn { background: var(--color-ink); color: var(--color-card); }
+.fixLevel { align-self: center; font-size: 14px; padding: 4px 8px; color: var(--color-brand); font-weight: 500; }

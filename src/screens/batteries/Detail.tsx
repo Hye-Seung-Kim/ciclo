@@ -247,6 +247,11 @@ function DetailView({ b, overlay }: { b: Battery; overlay?: ReactNode }) {
       </section>
 
       <nav className={cx(s.listCard, s.listCard20)} style={{ padding: "0 20px" }} aria-label={`${displayName(b)} details`}>
+        <Link to={`/today/level?battery=${L}&back=/batteries/${L}`} className={s.moreRow}>
+          <span>Update charge level</span>
+          {chev}
+        </Link>
+        <span className={s.divider} />
         <Link to={`/batteries/${L}/charges`} className={s.moreRow}>
           <span>Charge log</span>
           {chev}

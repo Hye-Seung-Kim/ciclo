@@ -98,8 +98,8 @@ function useActions(state: CicloState, dispatch: (a: Action) => void) {
         return letter;
       },
       updateDraft: (patch: Partial<Battery>) => dispatch({ type: "draft", patch }),
-      commitDraft: () => {
-        const d = state.draft;
+      commitDraft: (extra?: Partial<Battery>) => {
+        const d = state.draft ? { ...state.draft, ...extra } : undefined;
         if (!d) return;
         const b: Battery = {
           level: 100, health: 100, capacityAh: 13, voltage: 48, made: "2026-01", safetyMark: "unknown", chargeCount: 0,
@@ -137,8 +137,18 @@ function useActions(state: CicloState, dispatch: (a: Action) => void) {
       },
 
       setShift: (shift: Shift) => {
-        dispatch({ type: "patch", patch: { shift } });
+        dispatch({ type: "patch", patch: { shift, shiftSet: true } });
       },
+      /** The rider corrects a pack's level to what the bike display shows; a running ride/charge restarts from it. */
+      setLevel: (id: string, level: number) => {
+        const v = Math.max(0, Math.min(100, Math.round(level)));
+        dispatch({ type: "battery", id, patch: { level: v } });
+        const s = state.session;
+        if (s.kind !== "idle" && s.batteryId === id) dispatch({ type: "patch", patch: { session: { ...s, startedAt: nowIso(), startLevel: v } } });
+        log({ type: "battery", batteryId: id, toLevel: v, note: "level corrected" });
+      },
+      setInsight: (kind: string, entry: { key: string; text: string; source: "watsonx" | "rules" }) =>
+        dispatch({ type: "patch", patch: { insights: { ...(state.insights ?? {}), [kind]: entry } } }),
       logBump: (batteryId: string, severity: "small" | "hard" | "fall", note?: string) => log({ type: "bump", batteryId, severity, note }),
       recordSafetyCheck: (batteryId: string, ok: boolean, note?: string) => {
         log({ type: "safety", batteryId, ok, note });

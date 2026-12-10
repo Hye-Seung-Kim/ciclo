@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { checkRecall, type RecallResult } from "../../lib/api";
 import { Navigate } from "react-router-dom";
 import { Button, Sheet, TextButton } from "../../ui";
 import { useCiclo } from "../../state/store";
@@ -17,6 +18,17 @@ export default function Ready() {
   const { go, navigate, search, fromBatteries, finishPath } = useFlow();
   const [done, setDone] = useState(false);
   const d = state.draft;
+  // Recall lookup (U.S. CPSC database) by the maker / model read from the label.
+  const [recall, setRecall] = useState<RecallResult | null>(null);
+  const model = d?.model;
+  useEffect(() => {
+    let alive = true;
+    checkRecall(model?.split(" ")[0], model?.split(" ").slice(1).join(" ")).then((r) => alive && setRecall(r));
+    return () => {
+      alive = false;
+    };
+  }, [model]);
+  const recallCheck = () => (recall ? { status: recall.status, at: new Date().toISOString(), message: recall.message, recalls: recall.recalls } : undefined);
 
   if (!d) return done ? null : <Navigate to={P.scan + search} replace />;
 
@@ -26,7 +38,7 @@ export default function Ready() {
 
   const finish = () => {
     setDone(true);
-    actions.commitDraft();
+    actions.commitDraft(recall ? { recallCheck: recallCheck() } : undefined);
     // Only the first run finishes onboarding (it also starts the learning week on Today).
     if (!state.onboarded) actions.completeOnboarding();
     navigate(finishPath, { replace: true });
@@ -34,7 +46,7 @@ export default function Ready() {
 
   const another = () => {
     setDone(true);
-    actions.commitDraft();
+    actions.commitDraft(recall ? { recallCheck: recallCheck() } : undefined);
     // startDraft() would still see the old battery list in this render, so pick the next letter here.
     actions.startDraft(nextLetter(state.batteries, [letter]));
     go(P.scan);
@@ -62,9 +74,18 @@ export default function Ready() {
           </div>
           <div className={o.kv}>
             <span className={o.kvKey}>Recall</span>
-            {/* Recall lookup is not wired to a recall database yet: no known recalls for a newly added pack. */}
-            <span className={o.kvVal}>None found</span>
-            <Check />
+            <span className={`${o.kvVal} ${recall?.status === "found" ? o.kvCaution : ""}`}>
+              {!recall
+                ? "Checking…"
+                : recall.status === "none"
+                  ? "None found"
+                  : recall.status === "found"
+                    ? `${recall.recalls.length} found`
+                    : recall.status === "unknown"
+                      ? "No model to check"
+                      : "Couldn't check now"}
+            </span>
+            {recall?.status === "none" && <Check />}
           </div>
         </div>
         <Button onClick={finish}>{fromBatteries ? "Go to Batteries" : "Go to Today"}</Button>

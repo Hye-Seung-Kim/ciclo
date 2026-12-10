@@ -1,4 +1,6 @@
-import { useState } from "react";
+import { useRef, useState, type ChangeEvent } from "react";
+import { scanCharger } from "../../lib/api";
+import { fileToDataUrl } from "../../lib/image";
 import { Button, Sheet, TextButton } from "../../ui";
 import { useCiclo } from "../../state/store";
 import { P, chargerMatches, chargerVoltsFor, hasMark, useFlow } from "./flow";
@@ -19,6 +21,31 @@ export default function Charger() {
   const [volts, setVolts] = useState(String(d?.charger?.outputV ?? expectedV));
   const [amps, setAmps] = useState(String(d?.charger?.outputA ?? 2));
   const [editing, setEditing] = useState(false);
+  const [reading, setReading] = useState(false);
+  const [readMsg, setReadMsg] = useState<string | null>(null);
+  const [readFromPhoto, setReadFromPhoto] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  /** Photo of the charger brick's label → watsonx vision reads the DC output (V / A). */
+  const onPhoto = async (e: ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (!f) return;
+    setReading(true);
+    setReadMsg(null);
+    try {
+      const r = await scanCharger(await fileToDataUrl(f));
+      if (r.ok) {
+        setVolts(String(r.fields.outputV));
+        if (r.fields.outputA) setAmps(String(r.fields.outputA));
+        setReadFromPhoto(true);
+        setEditing(false);
+      } else setReadMsg(r.message);
+    } catch {
+      setReadMsg("That file couldn't be opened as a photo.");
+    }
+    setReading(false);
+  };
 
   const v = Number(volts);
   const a = Number(amps);
@@ -40,9 +67,18 @@ export default function Charger() {
       </span>
       <h1 className={o.title}>Now the charger</h1>
       <p className={o.lead}>A wrong charger can overheat the battery.</p>
+      <Button variant="soft" onClick={() => fileRef.current?.click()} disabled={reading}>
+        {reading ? "Reading the charger label…" : readFromPhoto ? "Scan the charger label again" : "Scan the charger label"}
+      </Button>
+      <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden onChange={onPhoto} />
+      {readMsg && (
+        <p className={o.note} role="status">
+          {readMsg}
+        </p>
+      )}
       <div className={o.list}>
         <div className={o.kv}>
-          <span className={o.kvKey}>Charger output</span>
+          <span className={o.kvKey}>Charger output{readFromPhoto ? " · read from photo" : ""}</span>
           {editing ? (
             <span className={o.kvVal}>
               <input

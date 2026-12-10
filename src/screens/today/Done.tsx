@@ -4,6 +4,7 @@ import { BatteryBadge, Button, Icon, Screen, cx } from "../../ui";
 import { useCiclo, useNow } from "../../state/store";
 import { fmtDay, fmtTime } from "../../lib/format";
 import { hhmm, todaySummary, tomorrowAdvice } from "./todayLib";
+import { useInsight } from "../../lib/api";
 import s from "./today.module.css";
 
 export default function Done() {
@@ -11,6 +12,13 @@ export default function Done() {
   const navigate = useNavigate();
   const now = useNow(60_000);
   const sum = todaySummary(state, now);
+  // "Tomorrow" is written by watsonx Granite from today's log; the rule-based advice shows until it arrives.
+  const rule = tomorrowAdvice(state.batteries);
+  const levels = state.batteries.filter((b) => b.status !== "retired").map((b) => `${b.id}${Math.round(b.level / 5) * 5}`).join(",");
+  const tomorrow = useInsight("tomorrow", `${new Date(now).toDateString()}|${levels}`, rule, [
+    `Today: ${sum.miles} mi ridden, ${sum.swaps} swaps, ${hhmm(sum.minutes)} h on shift.`,
+    ...sum.perBattery.map((b) => (b.from != null && b.to != null ? `Battery ${b.id} went from ${Math.round(b.from)}% to ${Math.round(b.to)}% today.` : `Battery ${b.id} was not used today.`)),
+  ]);
 
   return (
     <Screen className={s.root} contentClassName={s.doneContent}>
@@ -44,7 +52,8 @@ export default function Done() {
           <Icon name="spark-brand" size={16} />
           Tomorrow
         </h2>
-        <p className={s.tomorrowBody}>{tomorrowAdvice(state.batteries)}</p>
+        <p className={s.tomorrowBody}>{tomorrow.text}</p>
+        {tomorrow.ai && <p className="t-micro">Written by IBM watsonx from your rides</p>}
       </section>
       <span className={s.grow} />
       <Button onClick={() => navigate("/today?view=plan", { replace: true })}>Plan tomorrow</Button>

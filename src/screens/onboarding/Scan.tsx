@@ -207,7 +207,7 @@ export default function ScanLayout() {
         {still && <img className={s.still} src={photo!} alt="Your label photo" />}
         {showVideo && <video ref={videoRef} className={s.video} autoPlay playsInline muted aria-hidden="true" />}
 
-        <div className={cx(s.top, !live && s.hidden)}>
+        <div className={cx(s.top, !live && s.hidden)} inert={!live}>
           <button type="button" className={s.glass} onClick={() => back()} aria-label="Close">
             <img src="/icons/onboarding-close-white.svg" width={20} height={20} alt="" />
           </button>
@@ -275,7 +275,7 @@ export default function ScanLayout() {
 
         <div className={s.grow} />
 
-        <div className={cx(s.controls, !live && s.hidden)}>
+        <div className={cx(s.controls, !live && s.hidden)} inert={!live}>
           <div className={s.side}>
             <button type="button" className={s.glass} onClick={() => go(P.type)} aria-label="Type it in">
               <img src="/icons/onboarding-keyboard.svg" width={20} height={20} alt="" />

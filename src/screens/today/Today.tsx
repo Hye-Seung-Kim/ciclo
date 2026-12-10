@@ -49,7 +49,8 @@ function DateHeader({ orb = "ciclo-orb" }: { orb?: string }) {
 // ---------- H0 · first days ----------
 
 function FirstDays() {
-  const { state } = useCiclo();
+  const { state, actions } = useCiclo();
+  const navigate = useNavigate();
   const now = useNow(60_000);
   const day = learningDay(state, now) || LEARNING_DAYS;
   const packs = state.batteries.filter(usable);
@@ -61,7 +62,8 @@ function FirstDays() {
   const checkTarget = packs.find((b) => b.status === "watch") ?? packs[0];
 
   const items = [
-    { label: `Scan ${names}`, done: packs.length > 0, to: "/batteries/add" },
+    { label: packs.length ? `Scan ${names}` : "Scan your first battery", done: packs.length > 0, to: "/batteries/add" },
+    { label: `Set your shift · now ${fmtHourShort(state.shift.start)} to ${fmtHourShort(state.shift.end)}`, done: !!state.shiftSet, to: "/today/shift" },
     { label: "Tap once each time you charge", done: charged, to: "/today/charge" },
     { label: "Take the first safety check", done: checked, to: checkTarget ? `/batteries/${checkTarget.id}/safety-check` : "/batteries" },
   ];
@@ -107,6 +109,21 @@ function FirstDays() {
           </li>
         ))}
       </ul>
+      {/* Riders work from day one: rides and charges during the learning week are what Ciclo learns from. */}
+      <div className={s.btnRow}>
+        <Button
+          disabled={!packs.length}
+          onClick={() => {
+            const first = [...packs].sort((a, b) => actions.level(b.id) - actions.level(a.id))[0];
+            if (first) actions.startRide(first.id);
+          }}
+        >
+          Start ride
+        </Button>
+        <Button variant="secondary" disabled={!packs.length} onClick={() => navigate("/today/charge")}>
+          Charge
+        </Button>
+      </div>
       <div className={s.cards}>
         {packs.map((b) => (
           <Link key={b.id} to={`/batteries/${b.id}`} className={cx(s.mini, s.miniLearning)}>
@@ -351,6 +368,9 @@ function Riding() {
           ))}
         </section>
       )}
+      <button type="button" className={s.fixLevel} onClick={() => navigate(`/today/level?battery=${pack.id}`)}>
+        Bike shows a different %?
+      </button>
       <TextButton className={s.endLink} onClick={endShift}>
         End shift
       </TextButton>
@@ -408,6 +428,9 @@ function Charging() {
         <img src="/icons/today-bell.svg" width={20} height={20} alt="" />
         <span>We'll remind you to unplug. Never overnight.</span>
       </div>
+      <button type="button" className={s.fixLevel} onClick={() => navigate(`/today/level?battery=${b.id}`)}>
+        Charger shows a different %?
+      </button>
       {level >= 100 ? (
         <Button onClick={() => navigate("/today/full")}>Unplug now</Button>
       ) : (

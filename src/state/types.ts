@@ -31,6 +31,8 @@ export interface Battery {
   /** When retired: why, and when. */
   retired?: { at: string; reason: "replaced" | "damaged" | "recalled"; returnedTo?: string };
   recall?: { notice: string; maker: string; announcedAt: string };
+  /** Last lookup in the U.S. CPSC recalls database (by maker / model from the label). */
+  recallCheck?: { status: "none" | "found" | "unavailable" | "unknown"; at: string; message: string; recalls?: { title: string; date: string; url: string }[] };
 }
 
 export type Session =
@@ -105,6 +107,10 @@ export interface CicloState {
   /** Ask questions waiting for a connection (A4 "Saved. Sends when you're online"). */
   askQueue: string[];
   notifications: { id: string; at: string; title: string; body: string; read: boolean; kind: string; to?: string }[];
+  /** The rider has set their usual shift (H0 checklist). */
+  shiftSet?: boolean;
+  /** AI-written coaching lines (watsonx), cached by a key so they are only regenerated when the facts change. */
+  insights?: Record<string, { key: string; text: string; source: "watsonx" | "rules" }>;
   /** Battery being added in the onboarding / add-battery scan flow. */
   draft?: Partial<Battery> & { id: string };
 }
