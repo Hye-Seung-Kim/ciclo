@@ -4,6 +4,7 @@
  */
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useNow } from "../state/store";
 import s from "./ui.module.css";
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
@@ -12,7 +13,10 @@ export function Icon({ name, size = 20, className, alt = "" }: { name: string; s
   return <img src={`/icons/${name}.svg`} width={size} height={size} className={className} alt={alt} aria-hidden={alt ? undefined : true} />;
 }
 
+/** Desktop-frame status bar. Shows the real local time (on a phone the OS status bar is used instead). */
 export function StatusBar({ dark = false }: { dark?: boolean }) {
+  const now = useNow(15_000);
+  const time = new Date(now).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true }).replace(/\s?[AP]M$/i, "");
   const bars = [
     { l: 300, t: 26, h: 4 },
     { l: 305, t: 24, h: 6 },
@@ -21,7 +25,7 @@ export function StatusBar({ dark = false }: { dark?: boolean }) {
   ];
   return (
     <div className={cx("status-bar", s.statusBar, dark && s.statusBarDark)} aria-hidden="true">
-      <span className={s.statusTime}>9:41</span>
+      <span className={s.statusTime}>{time}</span>
       <span className={s.statusBars}>
         {bars.map((b) => (
           <span key={b.l} style={{ left: b.l, top: b.t, height: b.h, borderRadius: b.h / 2 }} />

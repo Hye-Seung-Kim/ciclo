@@ -1,11 +1,46 @@
 /** M1 Me (and M2 Delete history, rendered as a dialog over M1 at /me/delete). */
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Dialog, Screen, Toggle, cx } from "../../ui";
+import { Button, Dialog, Screen, Sheet, TextButton, Toggle, cx } from "../../ui";
 import { useCiclo } from "../../state/store";
 import type { Settings } from "../../state/types";
 import { languageName } from "./languages";
 import s from "./Me.module.css";
+
+const BOROUGHS = ["Manhattan", "Brooklyn", "Queens", "Bronx", "Staten Island"];
+
+/** Name and borough (the borough sets where the weather is read when location is off). */
+function ProfileSheet({ onClose }: { onClose: () => void }) {
+  const { state, actions } = useCiclo();
+  const [name, setName] = useState(state.settings.name);
+  const [borough, setBorough] = useState(state.settings.borough);
+  return (
+    <Sheet label="Your profile" onClose={onClose}>
+      <h1 className="t-large">Your profile</h1>
+      <p className="t-sub">Stays on this phone. The borough is used for the weather when location is off.</p>
+      <label className={s.field}>
+        <span>Name</span>
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" autoComplete="given-name" maxLength={40} />
+      </label>
+      <div className={s.chips} role="radiogroup" aria-label="Borough">
+        {BOROUGHS.map((b) => (
+          <button key={b} type="button" role="radio" aria-checked={borough === b} className={cx(s.chip, borough === b && s.chipOn)} onClick={() => setBorough(borough === b ? "" : b)}>
+            {b}
+          </button>
+        ))}
+      </div>
+      <Button
+        onClick={() => {
+          actions.setSettings({ name: name.trim(), borough });
+          onClose();
+        }}
+      >
+        Save
+      </Button>
+      <TextButton onClick={onClose}>Cancel</TextButton>
+    </Sheet>
+  );
+}
 
 const NOTIFY: { key: keyof Settings["notify"]; label: string; icon: string }[] = [
   { key: "unplug", label: "Unplug when full", icon: "me-bolt" },
@@ -33,11 +68,15 @@ export default function MeScreen({ dialog = false }: { dialog?: boolean }) {
   }, [settings.language]);
 
   const closeDialog = () => navigate("/me", { replace: true });
+  const [editing, setEditing] = useState(false);
 
   return (
     <Screen
       overlay={
-        dialog && (
+        editing ? (
+          <ProfileSheet onClose={() => setEditing(false)} />
+        ) : (
+          dialog && (
           <Dialog onClose={closeDialog} label="Delete your history?">
             <span className={s.dialogIcon}>
               <img src="/icons/me-trash-lg.svg" width={23.92} height={23.92} alt="" />
@@ -59,13 +98,14 @@ export default function MeScreen({ dialog = false }: { dialog?: boolean }) {
               Cancel
             </button>
           </Dialog>
+          )
         )
       }
     >
       <h1 className="t-large">Me</h1>
 
       <section className={s.card}>
-        <button type="button" className={s.row} onClick={() => navigate("/batteries")}>
+        <button type="button" className={s.row} onClick={() => setEditing(true)} aria-label="Edit your profile">
           <span className={s.avatar} aria-hidden="true">
             {initials}
           </span>

@@ -88,11 +88,11 @@ export function createSeed(): CicloState {
       permissions: { location: false, notifications: false },
       demoSpeed: 30,
     },
-    weather: { tempF: 31, updatedAt: new Date().toISOString() },
+    // Replaced by the live temperature (lib/weather.ts) as soon as the app opens.
+    weather: { tempF: 50, updatedAt: new Date(0).toISOString() },
     ask: [],
     askQueue: [],
     notifications: [
-      { id: "n1", at: at(0, 7, 20), title: "Cold day", body: "Range drops about 20% today.", read: false, kind: "cold", to: "/today/cold" },
       { id: "n2", at: at(1, 22, 5), title: "B drains faster", body: "Take a 20 second safety check.", read: true, kind: "drain", to: "/batteries/B/safety-check" },
       { id: "n3", at: at(7, 9, 0), title: "Recall check", body: "No recalls for A, B or C.", read: true, kind: "recall" },
     ],

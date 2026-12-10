@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { BrowserRouter, Navigate, useRoutes } from "react-router-dom";
 import { CicloProvider, useCiclo } from "./state/store";
 import { useAlerts } from "./lib/alerts";
+import { useWeather } from "./lib/weather";
 import { routes as onboarding } from "./screens/onboarding/routes";
 import { routes as today } from "./screens/today/routes";
 import { routes as batteries } from "./screens/batteries/routes";
@@ -17,6 +18,7 @@ function Home() {
 function AppRoutes() {
   const { state } = useCiclo();
   useAlerts();
+  useWeather();
   // The rider's language (M3) applies app-wide.
   useEffect(() => {
     document.documentElement.lang = state.settings.language;

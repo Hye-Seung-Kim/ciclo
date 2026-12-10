@@ -141,7 +141,9 @@ export interface Savings {
   reminder: boolean;
 }
 const SAVINGS_KEY = "ciclo:savings";
-const SAVINGS_DEFAULT: Savings = { saved: 212, goal: 500, reminder: true };
+/** A new rider starts with nothing saved; goal ≈ price of a certified 48 V pack. */
+const SAVINGS_DEFAULT: Savings = { saved: 0, goal: 500, reminder: false };
+
 
 export function loadSavings(): Savings {
   try {

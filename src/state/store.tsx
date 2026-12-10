@@ -173,12 +173,18 @@ function useActions(state: CicloState, dispatch: (a: Action) => void) {
       setSettings: (patch: Partial<Settings>) => dispatch({ type: "settings", patch }),
       toggleNotify: (k: keyof Settings["notify"]) =>
         dispatch({ type: "settings", patch: { notify: { ...state.settings.notify, [k]: !state.settings.notify[k] } } }),
-      setWeather: (tempF: number) => dispatch({ type: "patch", patch: { weather: { tempF, updatedAt: nowIso() } } }),
+      setWeather: (tempF: number, place?: string) => dispatch({ type: "patch", patch: { weather: { tempF, updatedAt: nowIso(), place, live: true } } }),
       deleteHistory: () => dispatch({ type: "patch", patch: { log: [], ask: [], notifications: [] } }),
       /** Load the demo rider (Ana, batteries A/B/C, four weeks of history) for presenting. */
-      resetDemo: () => dispatch({ type: "replace", state: createSeed() }),
+      resetDemo: () => {
+        setSavings({ saved: 212, goal: 500, reminder: true });
+        dispatch({ type: "replace", state: createSeed() });
+      },
       /** Wipe everything and start onboarding with the rider's own batteries. */
-      startOver: () => dispatch({ type: "replace", state: createEmpty() }),
+      startOver: () => {
+        setSavings(null);
+        dispatch({ type: "replace", state: createEmpty() });
+      },
 
       // Ask
       addAsk: (m: Omit<AskMessage, "id" | "at">) => {
@@ -221,6 +227,16 @@ export function useCiclo(): Ctx {
 }
 
 /** Re-render every `ms` while mounted (live ride / charge timers). */
+/** Savings plan (C2) lives under its own key; demo / start over set or clear it. */
+function setSavings(v: { saved: number; goal: number; reminder: boolean } | null) {
+  try {
+    if (v) localStorage.setItem("ciclo:savings", JSON.stringify(v));
+    else localStorage.removeItem("ciclo:savings");
+  } catch {
+    /* ignore */
+  }
+}
+
 export function useNow(ms = 1000): number {
   const [now, setNow] = useState(() => Date.now());
   const tick = useCallback(() => setNow(Date.now()), []);

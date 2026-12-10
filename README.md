@@ -47,6 +47,7 @@ src/
     scanClient.ts   Battery label scan client
     api.ts          Charger scan, recall lookup, useInsight() (cached AI lines with rule-based fallback)
     alerts.ts       "Full, unplug" / "Swap soon" notifications
+    weather.ts      Live temperature (Open-Meteo)
     image.ts        Photo → data URL (downscaled)
   screens/          onboarding · today · batteries · calendar · ask · me (one folder per tab, Figma frame ids in comments)
   ui/               Shared components (Screen, Sheet, Button, BatteryBadge…)
@@ -98,6 +99,18 @@ mark it yet. `/api/insight` also accepts `kind: "today"`, which no screen calls 
 
 The model sees no GPS, addresses or names: `buildContext()` sends battery facts, shift times, temperature and
 language only. Label photos are sent to watsonx for reading and are not stored by the server.
+
+## Live data (no demo values)
+
+- **Clock**: the desktop phone frame shows the real local time; on a phone the OS status bar is used.
+- **Weather**: `src/lib/weather.ts` reads the current temperature from [Open-Meteo](https://open-meteo.com) (no key)
+  on launch, every 30 minutes and when the app returns to the foreground. It asks for the phone's position rounded
+  to 0.1° (about 10 km) if location is allowed, otherwise the rider's borough (Me → profile), otherwise New York
+  City. A "Cold day" notification is posted at ≤ 32°F. The temperature drives the cold factor in the energy model.
+- **Map (H5)**: OpenStreetMap tiles around the phone's real position, with the range ring drawn to scale from the
+  miles the pack has left. The tile server sees which tiles are loaded; the position itself is not stored.
+- **Profile**: name and borough are set by the rider (Me → tap the profile card).
+- **Savings (C2)**: a new rider starts at $0 of a $500 goal; only "Load demo data" fills in the demo amounts.
 
 ### Fallbacks
 

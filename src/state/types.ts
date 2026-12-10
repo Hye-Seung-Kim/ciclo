@@ -102,7 +102,8 @@ export interface CicloState {
   shift: Shift;
   log: LogEntry[];
   settings: Settings;
-  weather: { tempF: number; updatedAt: string };
+  /** Current temperature. `live` once it came from Open-Meteo; `place` is what it was looked up for. */
+  weather: { tempF: number; updatedAt: string; place?: string; live?: boolean };
   ask: AskMessage[];
   /** Ask questions waiting for a connection (A4 "Saved. Sends when you're online"). */
   askQueue: string[];
