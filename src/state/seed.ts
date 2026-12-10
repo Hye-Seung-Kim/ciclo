@@ -47,7 +47,7 @@ export function createSeed(): CicloState {
   return {
     version: 1,
     onboarded: true,
-    startedAt: new Date(Date.now() - 1 * DAY).toISOString(),
+    startedAt: new Date(Date.now() - 30 * DAY).toISOString(), // four weeks of history: past the learning week, so Today opens on the plan (H1)
     batteries: [
       {
         id: "A", level: 92, health: 91, capacityAh: 13, voltage: 48, made: "2025-08", model: "EB-4813",
