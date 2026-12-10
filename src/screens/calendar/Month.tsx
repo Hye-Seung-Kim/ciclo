@@ -98,7 +98,9 @@ function ReplaceTimeline() {
   const { from, to } = replaceWindow(watch.at);
   const months = Array.from({ length: 6 }, (_, i) => new Date(now.getFullYear(), now.getMonth() + i, 1));
   const on = (d: Date) => +d === +from || +d === +to;
-  const label = `Replace around ${monthShort(from)} to ${monthShort(to)}`;
+  // Within the 6-month strip the month names are enough (Figma: "Mar to Apr"); further out, add the year.
+  const beyond = +to > +months[months.length - 1];
+  const label = `Replace around ${monthShort(from)} to ${monthShort(to)}${beyond ? ` ${to.getFullYear()}` : ""}`;
   return (
     <section className={s.replaceCard}>
       <button type="button" className={s.replaceRow} onClick={() => navigate(`/calendar/get-ready/${watch.battery.id}`)}>

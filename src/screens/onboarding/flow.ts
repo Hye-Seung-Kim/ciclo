@@ -21,12 +21,6 @@ export const P = {
   noMark: "/onboarding/no-mark",
 } as const;
 
-/**
- * What the label stub "reads". We have no OCR model on device yet, so a successful capture fills the
- * draft with the values printed on the demo pack (the O4 frame): 13 Ah, 48 V, made Mar 2024, UL 2849.
- */
-export const STUB_LABEL: Partial<Battery> = { capacityAh: 13, voltage: 48, made: "2024-03", safetyMark: "UL 2849" };
-
 export function useFlow() {
   const navigate = useNavigate();
   const location = useLocation();

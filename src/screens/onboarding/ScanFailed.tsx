@@ -1,5 +1,6 @@
 import { Button, Sheet, TextButton } from "../../ui";
 import { P, useFlow } from "./flow";
+import { getScanFailure } from "../../lib/scanClient";
 import s from "./ScanFailed.module.css";
 
 const TIPS = [
@@ -9,8 +10,19 @@ const TIPS = [
 ];
 
 /** O3c Scan failed (sheet over the camera). */
+const HEADLINE: Record<string, string> = {
+  dark: "The photo is too dark",
+  glare: "Too much glare on the label",
+  flat: "The photo is out of focus",
+  "not-a-label": "That isn't a battery label",
+  offline: "Couldn't reach Ciclo",
+  "no-model": "Label reading is off",
+};
+
 export default function ScanFailed() {
   const { go } = useFlow();
+  const failure = getScanFailure();
+  const sub = (failure && (failure.message || HEADLINE[failure.reason])) || "Try one of these";
   return (
     <Sheet label="Couldn't read the label" onClose={() => go(P.scan, { replace: true })} className={s.sheet}>
       <div className={s.head}>
@@ -19,7 +31,7 @@ export default function ScanFailed() {
         </span>
         <span className={s.headText}>
           <h1 className={s.title}>Couldn't read the label</h1>
-          <span className={s.sub}>Try one of these</span>
+          <span className={s.sub}>{sub}</span>
         </span>
       </div>
       <ul className={s.list}>

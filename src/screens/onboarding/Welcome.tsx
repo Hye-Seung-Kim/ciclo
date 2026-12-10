@@ -9,7 +9,7 @@ const LANGS: Record<string, string> = { en: "English", es: "Español", ko: "한�
 /** O1 Welcome (dark). */
 export default function Welcome() {
   const navigate = useNavigate();
-  const { state } = useCiclo();
+  const { state, actions } = useCiclo();
   const lang = LANGS[state.settings.language.split("-")[0]] ?? state.settings.language;
 
   return (
@@ -45,6 +45,16 @@ export default function Welcome() {
 
       <button type="button" className={s.start} onClick={() => navigate(P.permissions)}>
         Let's start
+      </button>
+      <button
+        type="button"
+        className={s.demo}
+        onClick={() => {
+          actions.resetDemo();
+          navigate("/today");
+        }}
+      >
+        Explore with demo data
       </button>
     </Screen>
   );

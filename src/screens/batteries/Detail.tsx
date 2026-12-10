@@ -46,16 +46,18 @@ function DetailView({ b, overlay }: { b: Battery; overlay?: ReactNode }) {
   const milesNow = Math.round(milesAt(b, b.health, temp));
   const milesNew = Math.round(milesAt(b, 100, temp, false));
   const pctOfNew = Math.round((milesNow / milesNew) * 100);
+  // Only months the rider has actually owned this pack (a new pack has no history to compare).
+  const owned = Math.min(6, Math.max(1, Math.floor(ageMonths) + 1));
   const months = Array.from({ length: 6 }, (_, i) => {
     const d = new Date(now.getFullYear(), now.getMonth() - (5 - i), 1);
     const back = 5 - i;
     const health = Math.min(100, b.health + back * rate);
     const t = back === 0 ? temp : monthTemp(d.getMonth());
     return { label: d.toLocaleDateString("en-US", { month: "short" }), miles: Math.round(milesAt(b, health, t, back === 0)), now: back === 0 };
-  });
+  }).slice(6 - owned);
   const maxMiles = Math.max(...months.map((m) => m.miles), 1);
   const firstMonth = months[0];
-  const sinceDelta = Math.round(((milesNow - firstMonth.miles) / firstMonth.miles) * 100);
+  const sinceDelta = months.length >= 3 ? Math.round(((milesNow - firstMonth.miles) / firstMonth.miles) * 100) : 0;
   const coldCut = Math.max(0, Math.round(milesAt(b, b.health, 60, false) * (1 - coldFactor(temp))));
 
   // Charging habits, last 30 days.
@@ -183,7 +185,7 @@ function DetailView({ b, overlay }: { b: Battery; overlay?: ReactNode }) {
             <span className={s.bigPct}>{milesNow} mi</span>
             {sinceDelta < 0 && (
               <span className={s.milesDelta}>
-                −{Math.abs(sinceDelta)}% since {new Date(now.getFullYear(), now.getMonth() - 5, 1).toLocaleDateString("en-US", { month: "long" })}
+                −{Math.abs(sinceDelta)}% since {new Date(now.getFullYear(), now.getMonth() - (months.length - 1), 1).toLocaleDateString("en-US", { month: "long" })}
               </span>
             )}
           </span>

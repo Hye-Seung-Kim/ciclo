@@ -20,6 +20,8 @@ const PROJECT_ID = process.env.WATSONX_PROJECT_ID ?? "";
 const WX_URL = (process.env.WATSONX_URL ?? "https://us-south.ml.cloud.ibm.com").replace(/\/$/, "");
 const MODEL = process.env.WATSONX_MODEL ?? process.env.WATSONX_MODEL_ID ?? "ibm/granite-4-h-small";
 const WX_VERSION = process.env.WATSONX_VERSION ?? "2024-10-08";
+/** Vision model for reading battery labels (must support image_chat in your watsonx project). */
+const VISION_MODEL = process.env.WATSONX_VISION_MODEL ?? "meta-llama/llama-4-maverick-17b-128e-instruct-fp8";
 const DIST = fileURLToPath(new URL("../dist/", import.meta.url));
 
 type Ctx = {
@@ -188,17 +190,106 @@ async function handleAsk(body: { question?: string; history?: { role: string; te
   return { text: rulesAnswer(q, ctx), source: "rules", ...grounded };
 }
 
+/* ---------------- Label scan (watsonx vision) ---------------- */
+
+type LabelFields = {
+  capacityAh?: number;
+  voltage?: number;
+  wattHours?: number;
+  made?: string; // YYYY-MM
+  safetyMark?: "UL 2849" | "UL 2271" | "none" | "unknown";
+  model?: string;
+  maker?: string;
+};
+type ScanResult =
+  | { ok: true; fields: LabelFields; missing: string[]; source: "watsonx" }
+  | { ok: false; reason: "not-a-label" | "unreadable" | "no-model"; message: string };
+
+const SCAN_PROMPT = `You read the specification label of an e-bike / e-scooter lithium battery pack from a photo.
+Return ONLY a JSON object, no prose, with these keys:
+{"isBatteryLabel": boolean, "capacityAh": number|null, "voltage": number|null, "wattHours": number|null,
+ "made": "YYYY-MM"|null, "safetyMark": "UL 2849"|"UL 2271"|"none"|"unknown", "model": string|null, "maker": string|null}
+Rules:
+- isBatteryLabel is false if the photo is not a battery or battery label (for example a person, an ID card, a document, a screen).
+- capacityAh: nominal capacity in Ah (convert mAh to Ah). voltage: nominal voltage in V (e.g. 36, 48, 52). wattHours: Wh if printed, else null.
+- made: manufacture date as YYYY-MM if printed (look for MFG, Date, production date, or a date code), else null.
+- safetyMark: "UL 2849" or "UL 2271" only if that standard number is printed on the label; "none" if the label is readable and shows neither; "unknown" if unclear.
+- Do not guess values that are not visible. Use null instead.`;
+
+function parseJsonLoose(text: string): Record<string, unknown> | null {
+  const m = text.match(/\{[\s\S]*\}/);
+  if (!m) return null;
+  try {
+    return JSON.parse(m[0]) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+const num = (v: unknown) => (typeof v === "number" && isFinite(v) && v > 0 ? v : typeof v === "string" && parseFloat(v) > 0 ? parseFloat(v) : undefined);
+
+async function handleScan(body: { image?: string }): Promise<ScanResult> {
+  const image = String(body.image ?? "");
+  if (!/^data:image\/(jpeg|png|webp);base64,/.test(image)) throw Object.assign(new Error("image (data URL) required"), { status: 400 });
+  if (!APIKEY || !PROJECT_ID) return { ok: false, reason: "no-model", message: "Label reading needs IBM watsonx.ai. Type the values in instead." };
+
+  const access = await iamToken();
+  const res = await fetch(`${WX_URL}/ml/v1/text/chat?version=${WX_VERSION}`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({
+      model_id: VISION_MODEL,
+      project_id: PROJECT_ID,
+      max_tokens: 300,
+      temperature: 0,
+      messages: [
+        {
+          role: "user",
+          content: [
+            { type: "text", text: SCAN_PROMPT },
+            { type: "image_url", image_url: { url: image } },
+          ],
+        },
+      ],
+    }),
+  });
+  if (!res.ok) {
+    console.warn("[scan] watsonx", res.status, (await res.text()).slice(0, 300));
+    return { ok: false, reason: "unreadable", message: "Couldn't read the label right now. Try again or type it in." };
+  }
+  const j = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+  const raw = parseJsonLoose(j.choices?.[0]?.message?.content ?? "");
+  if (!raw) return { ok: false, reason: "unreadable", message: "Couldn't read the label. Try again with less glare." };
+  if (raw.isBatteryLabel === false) return { ok: false, reason: "not-a-label", message: "That doesn't look like a battery label." };
+
+  const marks = ["UL 2849", "UL 2271", "none", "unknown"] as const;
+  const mark = String(raw.safetyMark ?? "unknown").toUpperCase().replace(/\s+/g, " ");
+  const fields: LabelFields = {
+    capacityAh: num(raw.capacityAh),
+    voltage: num(raw.voltage),
+    wattHours: num(raw.wattHours),
+    made: typeof raw.made === "string" && /^\d{4}-\d{2}$/.test(raw.made) ? raw.made : undefined,
+    safetyMark: marks.find((m) => m.toUpperCase() === mark) ?? "unknown",
+    model: typeof raw.model === "string" && raw.model.trim() ? raw.model.trim().slice(0, 40) : undefined,
+    maker: typeof raw.maker === "string" && raw.maker.trim() ? raw.maker.trim().slice(0, 40) : undefined,
+  };
+  // Derive what the label implies: Wh = V × Ah.
+  if (!fields.capacityAh && fields.wattHours && fields.voltage) fields.capacityAh = Math.round((fields.wattHours / fields.voltage) * 10) / 10;
+  if (!fields.capacityAh && !fields.voltage) return { ok: false, reason: "unreadable", message: "Couldn't find the capacity or voltage on the label." };
+  const missing = (["capacityAh", "voltage", "made"] as const).filter((k) => fields[k] == null);
+  return { ok: true, fields, missing, source: "watsonx" };
+}
+
 /* ---------------- HTTP ---------------- */
 
 function send(res: ServerResponse, status: number, data: unknown) {
   res.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store" });
   res.end(JSON.stringify(data));
 }
-async function readJson(req: IncomingMessage): Promise<unknown> {
+async function readJson(req: IncomingMessage, limit = 100_000): Promise<unknown> {
   let raw = "";
   for await (const chunk of req) {
     raw += chunk;
-    if (raw.length > 100_000) throw Object.assign(new Error("too large"), { status: 413 });
+    if (raw.length > limit) throw Object.assign(new Error("too large"), { status: 413 });
   }
   return raw ? JSON.parse(raw) : {};
 }
@@ -226,7 +317,8 @@ async function serveStatic(path: string, res: ServerResponse) {
 createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", "http://localhost");
   try {
-    if (url.pathname === "/api/health") return send(res, 200, { ok: true, backend: APIKEY && PROJECT_ID ? `watsonx:${MODEL}` : "rules" });
+    if (url.pathname === "/api/health") return send(res, 200, { ok: true, backend: APIKEY && PROJECT_ID ? `watsonx:${MODEL}` : "rules", vision: APIKEY && PROJECT_ID ? VISION_MODEL : null });
+    if (url.pathname === "/api/scan" && req.method === "POST") return send(res, 200, await handleScan((await readJson(req, 6_000_000)) as never));
     if (url.pathname === "/api/ask" && req.method === "POST") return send(res, 200, await handleAsk((await readJson(req)) as never));
     if (url.pathname.startsWith("/api/")) return send(res, 404, { error: "not found" });
     return serveStatic(url.pathname, res);

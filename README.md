@@ -13,7 +13,8 @@ npm run dev      # app on http://localhost:5180 (proxies /api to :8787)
 ```
 
 On a desktop the app is shown in a phone frame; on a phone (or in the native shell) it fills the screen.
-Me → "Reset demo data" restores the demo rider (Ana, Brooklyn, batteries A/B/C).
+First launch starts empty: scan your own battery labels in onboarding and Ciclo manages those batteries.
+"Explore with demo data" (Welcome) or Me → "Load demo data" loads a demo rider (Ana, Brooklyn, batteries A/B/C, four weeks of history) for presenting; Me → "Start over" wipes the phone back to first launch.
 
 ### IBM watsonx.ai
 
@@ -38,12 +39,13 @@ npx cap sync && npx cap open ios
 | UI | React + Vite screens implemented from the Figma file (Onboarding, Today, Batteries, Calendar, Ask, Me) | `src/screens/*` |
 | State | Rider data on the device only (localStorage). Rides and locations are never sent anywhere. | `src/state/` |
 | Energy model | Transparent baseline: usable charge × full-pack hours (health × cold factor × drain trend), 20% reserve. Plans the shift, ride countdown, charge times, replace-around month. | `src/lib/energy.ts` |
+| Label scan | Camera photo → quick on-device quality check (dark / glare / blur) → IBM watsonx.ai vision model returns capacity, voltage, Wh, date made, safety mark, model. Photos are not stored. | `server/index.ts` (`/api/scan`), `src/lib/scanClient.ts` |
 | Ask Ciclo | IBM watsonx.ai chat (Granite) with a compact, location-free summary of the rider's batteries as context; safety words are handled on the device first (Get out / call 911) and work offline. | `server/index.ts`, `src/lib/askClient.ts` |
 | Hybrid app | Capacitor shell for iOS/Android around the same build | `capacitor.config.ts` |
 
 ### Honest limits (demo)
 
-- The battery-label scan uses the camera, but text recognition is a stub: it fills the values of the demo label.
+- Battery labels are read from the photo by a watsonx.ai vision model (`/api/scan`); the rider confirms or corrects every value before it is saved.
 - Forecasts use the baseline model above, tuned to the demo data. A model trained on real ride logs (for example IBM Granite TTM time-series forecasting) is the next step, not part of this build.
 - Ciclo gives practical guidance, not a battery-safety guarantee.
 - All rider data in the demo is fictional.

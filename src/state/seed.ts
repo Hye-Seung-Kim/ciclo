@@ -46,7 +46,7 @@ export function createSeed(): CicloState {
   seq = 0;
   return {
     version: 1,
-    onboarded: false,
+    onboarded: true,
     startedAt: new Date(Date.now() - 1 * DAY).toISOString(),
     batteries: [
       {
@@ -96,5 +96,26 @@ export function createSeed(): CicloState {
       { id: "n2", at: at(1, 22, 5), title: "B drains faster", body: "Take a 20 second safety check.", read: true, kind: "drain", to: "/batteries/B/safety-check" },
       { id: "n3", at: at(7, 9, 0), title: "Recall check", body: "No recalls for A, B or C.", read: true, kind: "recall" },
     ],
+  };
+}
+
+/**
+ * A real first launch: no batteries, no history. The rider's own packs are added by scanning their labels
+ * (onboarding), and everything after that is computed from what they log.
+ */
+export function createEmpty(): CicloState {
+  const demo = createSeed();
+  return {
+    ...demo,
+    onboarded: false,
+    startedAt: new Date().toISOString(),
+    batteries: [],
+    session: { kind: "idle" },
+    log: [],
+    settings: { ...demo.settings, name: "", borough: "", permissions: { location: false, notifications: false }, demoSpeed: 1 },
+    ask: [],
+    askQueue: [],
+    notifications: [],
+    draft: undefined,
   };
 }

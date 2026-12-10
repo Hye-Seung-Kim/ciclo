@@ -25,7 +25,7 @@ export default function MeScreen({ dialog = false }: { dialog?: boolean }) {
     .map((w) => w[0])
     .join("")
     .slice(0, 2)
-    .toUpperCase();
+    .toUpperCase() || "ME";
   const unread = state.notifications.filter((n) => !n.read).length;
 
   useEffect(() => {
@@ -70,9 +70,10 @@ export default function MeScreen({ dialog = false }: { dialog?: boolean }) {
             {initials}
           </span>
           <span className={s.stack}>
-            <span className={s.name}>{settings.name}</span>
+            <span className={s.name}>{settings.name || "You"}</span>
             <span className={s.sub}>
-              {active.length} {active.length === 1 ? "battery" : "batteries"} · {settings.borough}
+              {active.length} {active.length === 1 ? "battery" : "batteries"}
+              {settings.borough ? ` · ${settings.borough}` : ""}
             </span>
           </span>
           <img src="/icons/me-chev-20.svg" width={20} height={20} alt="" />
@@ -146,11 +147,22 @@ export default function MeScreen({ dialog = false }: { dialog?: boolean }) {
         type="button"
         className={s.reset}
         onClick={() => {
-          actions.resetDemo();
-          navigate("/");
+          if (!window.confirm("Start over? Your batteries and history on this phone will be erased.")) return;
+          actions.startOver();
+          navigate("/welcome");
         }}
       >
-        Reset demo data
+        Start over with my own batteries
+      </button>
+      <button
+        type="button"
+        className={s.reset}
+        onClick={() => {
+          actions.resetDemo();
+          navigate("/today");
+        }}
+      >
+        Load demo data
       </button>
     </Screen>
   );

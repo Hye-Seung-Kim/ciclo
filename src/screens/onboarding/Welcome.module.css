@@ -59,3 +59,13 @@
 @media (prefers-reduced-motion: reduce) {
   .logo { animation: none; }
 }
+
+/* Secondary entry for presenting: load the demo rider instead of scanning real batteries. */
+.demo {
+  align-self: center;
+  margin-top: 12px;
+  padding: 6px 12px;
+  font-size: 14px;
+  letter-spacing: -0.07px;
+  color: rgb(255 255 255 / 0.6);
+}

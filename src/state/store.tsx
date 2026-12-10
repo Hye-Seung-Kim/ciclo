@@ -4,10 +4,10 @@
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useState, type ReactNode } from "react";
 import type { AskMessage, Battery, CicloState, LogEntry, Place, Settings, Shift } from "./types";
-import { createSeed } from "./seed";
+import { createEmpty, createSeed } from "./seed";
 import { liveLevel } from "../lib/energy";
 
-const KEY = "ciclo:v1";
+const KEY = "ciclo:v2"; // v2: first launch starts empty (real batteries); demo data is opt-in
 
 type Action =
   | { type: "replace"; state: CicloState }
@@ -45,7 +45,7 @@ function load(): CicloState {
   } catch {
     /* storage unavailable: start fresh */
   }
-  return createSeed();
+  return createEmpty();
 }
 
 const uid = () => Math.random().toString(36).slice(2, 10);
@@ -165,7 +165,10 @@ function useActions(state: CicloState, dispatch: (a: Action) => void) {
         dispatch({ type: "settings", patch: { notify: { ...state.settings.notify, [k]: !state.settings.notify[k] } } }),
       setWeather: (tempF: number) => dispatch({ type: "patch", patch: { weather: { tempF, updatedAt: nowIso() } } }),
       deleteHistory: () => dispatch({ type: "patch", patch: { log: [], ask: [], notifications: [] } }),
+      /** Load the demo rider (Ana, batteries A/B/C, four weeks of history) for presenting. */
       resetDemo: () => dispatch({ type: "replace", state: createSeed() }),
+      /** Wipe everything and start onboarding with the rider's own batteries. */
+      startOver: () => dispatch({ type: "replace", state: createEmpty() }),
 
       // Ask
       addAsk: (m: Omit<AskMessage, "id" | "at">) => {

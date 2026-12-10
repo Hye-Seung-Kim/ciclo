@@ -23,9 +23,13 @@ export function coldFactor(tempF: number): number {
   return 1;
 }
 
+/** BASE_HOURS is for a 48 V × 13 Ah (624 Wh) pack; bigger or smaller packs scale with their energy. */
+export const BASE_WH = 624;
+
 export function fullHours(b: Battery, tempF: number): number {
   const drain = b.drainingFaster ? 0.85 : 1;
-  return BASE_HOURS * (b.health / 100) * coldFactor(tempF) * drain;
+  const size = b.capacityAh > 0 && b.voltage > 0 ? (b.capacityAh * b.voltage) / BASE_WH : 1;
+  return BASE_HOURS * size * (b.health / 100) * coldFactor(tempF) * drain;
 }
 
 export function hoursLeft(b: Battery, tempF: number, level = b.level): number {
@@ -147,7 +151,8 @@ export function replaceAround(b: Battery, from = new Date()): Date {
 
 /** Daily cost of a weakening pack in lost delivery time (B2 "B costs you about 40 min a day"). */
 export function minutesLostPerDay(b: Battery, tempF: number): number {
-  const healthy = BASE_HOURS * coldFactor(tempF);
+  const size = b.capacityAh > 0 && b.voltage > 0 ? (b.capacityAh * b.voltage) / BASE_WH : 1;
+  const healthy = BASE_HOURS * size * coldFactor(tempF);
   return Math.max(0, Math.round((healthy - fullHours(b, tempF)) * 60 * 0.35 / 5) * 5);
 }
 

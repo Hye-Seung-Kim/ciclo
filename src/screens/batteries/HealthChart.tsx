@@ -41,7 +41,7 @@ export default function HealthChart({ b, now }: { b: Battery; now: Date }) {
   const xUnplug = x(endUnplug.getTime());
 
   // Month labels: about six, evenly spaced from the chart start.
-  const step = Math.max(1, Math.round(total / 5));
+  const step = total > 24 ? 12 : Math.max(1, Math.round(total / 5));
   const labels: { x: number; text: string }[] = [];
   const first = new Date(start);
   first.setDate(1);
@@ -49,7 +49,9 @@ export default function HealthChart({ b, now }: { b: Battery; now: Date }) {
     const d = addMonths(first, i);
     const lx = x(d.getTime());
     if (lx > R) break;
-    if (lx >= L - 1) labels.push({ x: Math.max(0, lx - 8), text: total > 14 ? d.toLocaleDateString("en-US", { month: "short", year: "2-digit" }) : d.toLocaleDateString("en-US", { month: "short" }) });
+    // Long forecasts (a new pack) read as years; "Jul 26" would look like a day.
+    const text = total > 24 ? String(d.getFullYear()) : total > 14 ? d.toLocaleDateString("en-US", { month: "short", year: "2-digit" }).replace(" ", " '") : d.toLocaleDateString("en-US", { month: "short" });
+    if (lx >= L - 1) labels.push({ x: Math.max(0, lx - 8), text });
   }
 
   const desc = `Health ${b.health}% today. At this rate it reaches the 70% replace line around ${endNow.toLocaleDateString("en-US", { month: "short", year: "numeric" })}; unplugging when full pushes that to ${endUnplug.toLocaleDateString("en-US", { month: "short", year: "numeric" })}.`;

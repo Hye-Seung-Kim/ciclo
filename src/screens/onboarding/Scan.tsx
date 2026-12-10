@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { Screen, cx } from "../../ui";
 import { useCiclo } from "../../state/store";
-import { P, STUB_LABEL, useEnsureDraft, useFlow } from "./flow";
+import { P, useEnsureDraft, useFlow } from "./flow";
+import { scanLabel, setScanFailure, toDraft } from "../../lib/scanClient";
 import s from "./Scan.module.css";
 
 type Cam = "starting" | "live" | "unavailable";
@@ -10,8 +11,6 @@ type Quality = { ok: boolean; reason?: "dark" | "glare" | "flat" };
 
 /** Last captured label photo, kept for the sheets that sit over the camera (O4–O6, O8) across remounts. */
 let lastPhoto: string | null = null;
-/** Without a camera the first shutter tap fails (O3c); the next one falls back to the sample label. */
-let noCamFailedOnce = false;
 
 /**
  * Rough capture-quality check on a 64 × 48 thumbnail: too dark, blown-out glare, or almost no contrast
@@ -128,21 +127,28 @@ export default function ScanLayout() {
     if (track && torch) track.applyConstraints({ advanced: [{ torch: next } as MediaTrackConstraintSet] }).catch(() => {});
   };
 
-  /** Show "Reading the label…" for ~1.5 s, then go to O4 (or O3c when the photo is unusable). */
-  const read = (quality: Quality | null) => {
+  /**
+   * Read the label: a quick on-device quality check first (dark / glare / flat → O3c), then the photo goes to
+   * IBM watsonx.ai (POST /api/scan), which returns the printed values. They land in the draft for O4 to confirm.
+   */
+  const read = async (url: string, quality: Quality) => {
+    if (!quality.ok) {
+      setScanFailure({ reason: quality.reason ?? "flat", message: "" });
+      latest.current.go(P.failed);
+      return;
+    }
     setPhase("reading");
-    timer.current = setTimeout(() => {
-      setPhase("aim");
-      const { actions: a, go: g } = latest.current;
-      if (quality && !quality.ok) {
-        g(P.failed);
-        return;
-      }
-      // OCR STUB: there is no label-reading model yet. A good capture fills the draft with the demo
-      // pack's label values (see STUB_LABEL); a real implementation would parse the photo here.
-      a.updateDraft(STUB_LABEL);
-      g(P.check);
-    }, 1500);
+    const result = await scanLabel(url);
+    setPhase("aim");
+    const { actions: a, go: g } = latest.current;
+    if (!result.ok) {
+      setScanFailure({ reason: result.reason, message: result.message });
+      g(P.failed);
+      return;
+    }
+    setScanFailure(null);
+    a.updateDraft(toDraft(result.fields));
+    g(P.check);
   };
 
   const keep = (url: string | null) => {
@@ -160,14 +166,10 @@ export default function ScanLayout() {
       }
       const { url, quality } = grab(v, v.videoWidth, v.videoHeight);
       keep(url);
-      read(quality);
+      void read(url, quality);
     } else {
-      // No camera (denied / desktop without webcam): there is nothing to read, so the first try goes to
-      // O3c. After "Try again" the next tap uses the sample label so the flow stays usable.
-      keep(null);
-      const first = !noCamFailedOnce;
-      noCamFailedOnce = true;
-      read(first ? { ok: false, reason: "flat" } : null);
+      // No camera (denied / desktop without webcam): nothing to read. Offer a photo from the library instead.
+      fileRef.current?.click();
     }
   };
 
@@ -181,10 +183,11 @@ export default function ScanLayout() {
       const { url, quality } = grab(img, img.naturalWidth, img.naturalHeight);
       URL.revokeObjectURL(src);
       keep(url);
-      read(quality);
+      void read(url, quality);
     };
     img.onerror = () => {
       URL.revokeObjectURL(src);
+      setScanFailure({ reason: "unreadable", message: "That file couldn't be opened as a photo." });
       go(P.failed);
     };
     img.src = src;
@@ -263,7 +266,7 @@ export default function ScanLayout() {
           </div>
           <p className={cx(s.tip, !live && s.hidden)}>
             {cam === "unavailable"
-              ? "Camera is off. Type it in, or tap the shutter to try a sample label."
+              ? "Camera is off. Tap the shutter to choose a photo of the label, or type it in."
               : letter
                 ? `Put sticker ${letter} on first. Hold steady, avoid glare.`
                 : "Hold steady, avoid glare."}
@@ -278,7 +281,7 @@ export default function ScanLayout() {
               <img src="/icons/onboarding-keyboard.svg" width={20} height={20} alt="" />
             </button>
           </div>
-          <button type="button" className={s.shutter} onClick={shutter} disabled={phase !== "aim" || !live} aria-label="Take photo of the label">
+          <button type="button" className={s.shutter} onClick={shutter} disabled={phase !== "aim" || !live} aria-label={cam === "live" ? "Take photo of the label" : "Choose a photo of the label"}>
             <img src="/icons/onboarding-shutter.svg" width={76} height={76} alt="" />
           </button>
           <div className={s.side}>
