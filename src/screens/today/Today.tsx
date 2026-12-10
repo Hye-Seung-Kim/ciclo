@@ -169,7 +169,9 @@ function Plan() {
 
   const startRide = () => {
     const first = plan.items.find((x) => x.hours > 0) ?? plan.items[0];
-    if (first) actions.startRide(first.battery.id);
+    if (!first) return;
+    actions.startRide(first.battery.id);
+    navigate("/today", { replace: true }); // drop ?view=plan so the riding card shows
   };
 
   return (
@@ -378,7 +380,7 @@ function Charging() {
 
   if (!b || session.kind !== "charging") return <Plan />;
   const place = { home: "Home", work: "Work", other: "Other" }[session.place];
-  const fullAt = now + minutesToFull(level) * 60_000;
+  const fullAt = now + (minutesToFull(level) * 60_000) / Math.max(1, state.settings.demoSpeed);
   const range = Math.round(milesPerFullCharge(b, state.weather.tempF));
 
   return (

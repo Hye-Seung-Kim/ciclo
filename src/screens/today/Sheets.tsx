@@ -42,7 +42,7 @@ export function ChargeSheet() {
   const id = picked ?? fallback;
   const [place, setPlace] = useState<Place>(session.kind === "charging" ? session.place : "home");
   const b = packs.find((x) => x.id === id);
-  const fullBy = b ? now + minutesToFull(b.level) * 60_000 : now;
+  const fullBy = b ? now + (minutesToFull(b.level) * 60_000) / Math.max(1, state.settings.demoSpeed) : now;
 
   const start = () => {
     if (!b) return;

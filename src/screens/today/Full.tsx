@@ -22,7 +22,7 @@ export default function Full() {
   const place = { home: "Home", work: "Work", other: "Other" }[session.place];
   // Real clock time the pack reached 100% (demo speed compresses charging time).
   const fullAtReal = Date.parse(session.startedAt) + (((100 - session.startLevel) / CHARGE_PCT_PER_HOUR) * 3_600_000) / speed;
-  const agoMin = Math.max(0, ((now - fullAtReal) / 60000) * speed);
+  const agoMin = Math.max(0, (now - fullAtReal) / 60000);
   const isFull = now >= fullAtReal;
   const id = session.batteryId;
 
