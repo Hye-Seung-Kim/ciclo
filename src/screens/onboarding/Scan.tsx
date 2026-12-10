@@ -10,6 +10,8 @@ type Quality = { ok: boolean; reason?: "dark" | "glare" | "flat" };
 
 /** Last captured label photo, kept for the sheets that sit over the camera (O4–O6, O8) across remounts. */
 let lastPhoto: string | null = null;
+/** Without a camera the first shutter tap fails (O3c); the next one falls back to the sample label. */
+let noCamFailedOnce = false;
 
 /**
  * Rough capture-quality check on a 64 × 48 thumbnail: too dark, blown-out glare, or almost no contrast
@@ -160,9 +162,12 @@ export default function ScanLayout() {
       keep(url);
       read(quality);
     } else {
-      // No camera (denied / desktop without webcam): keep the flow usable with the placeholder.
+      // No camera (denied / desktop without webcam): there is nothing to read, so the first try goes to
+      // O3c. After "Try again" the next tap uses the sample label so the flow stays usable.
       keep(null);
-      read(null);
+      const first = !noCamFailedOnce;
+      noCamFailedOnce = true;
+      read(first ? { ok: false, reason: "flat" } : null);
     }
   };
 
@@ -258,7 +263,7 @@ export default function ScanLayout() {
           </div>
           <p className={cx(s.tip, !live && s.hidden)}>
             {cam === "unavailable"
-              ? "Camera is off. Tap the shutter to use the sample label, or type it in."
+              ? "Camera is off. Type it in, or tap the shutter to try a sample label."
               : letter
                 ? `Put sticker ${letter} on first. Hold steady, avoid glare.`
                 : "Hold steady, avoid glare."}

@@ -1,6 +1,8 @@
 /* O3c Scan failed — Figma 3139:824 */
 .sheet { padding-top: 40px; }
-.head { display: flex; align-items: center; gap: 12px; padding-right: 40px; }
+/* Figma O3c has no close button: the two actions below are the way out. */
+.sheet > button:first-child { display: none; }
+.head { display: flex; align-items: center; gap: 12px; }
 .icon {
   flex: none;
   display: flex; align-items: center; justify-content: center;
