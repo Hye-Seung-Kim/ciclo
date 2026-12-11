@@ -17,6 +17,8 @@ let lastPhoto: string | null = null;
 /**
  * Rough capture-quality check on a 64 × 48 thumbnail: too dark, blown-out glare, or almost no contrast
  * (out of focus / lens covered) sends the rider to O3c instead of pretending we read something.
+ * A white label photographed up close (or on a bright screen) is legitimately mostly near-white, so "glare" means
+ * the photo is almost entirely blown out; anything less goes to the vision model, which says when it can't read it.
  */
 function grab(source: CanvasImageSource, w: number, h: number): { url: string; quality: Quality } {
   const scale = Math.min(1, 1024 / Math.max(w, h));
@@ -45,7 +47,7 @@ function grab(source: CanvasImageSource, w: number, h: number): { url: string; q
   const mean = sum / n;
   const sd = Math.sqrt(Math.max(0, sq / n - mean * mean));
   const quality: Quality =
-    mean < 28 ? { ok: false, reason: "dark" } : blown / n > 0.2 ? { ok: false, reason: "glare" } : sd < 9 ? { ok: false, reason: "flat" } : { ok: true };
+    mean < 28 ? { ok: false, reason: "dark" } : blown / n > 0.75 ? { ok: false, reason: "glare" } : sd < 9 ? { ok: false, reason: "flat" } : { ok: true };
   return { url, quality };
 }
 

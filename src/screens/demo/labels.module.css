@@ -27,7 +27,7 @@
 
 .label {
   width: 78%; padding: 3.2% 4%; border-radius: 1.2vmin; transform: rotate(-1.2deg);
-  background: linear-gradient(175deg, #f7f7f2, #ecebe4); color: #111;
+  background: linear-gradient(175deg, #e9e8e1, #dcdbd3); color: #111; /* off-white: clips less on a phone camera */
   box-shadow: 0 0.3vmin 0.8vmin rgb(0 0 0 / 0.35);
   font-family: Arial, Helvetica, sans-serif; font-size: min(1.9vw, 3.4vh); line-height: 1.25; margin-top: 3%;
 }
