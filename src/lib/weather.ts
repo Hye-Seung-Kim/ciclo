@@ -67,6 +67,8 @@ export function useWeather() {
         const here = await position(allowed);
         const [lat, lon] = here ?? BOROUGHS[borough] ?? NYC;
         const tempF = await fetchTempF(lat, lon);
+        // A demo temperature may have been pinned while this request was in flight: don't overwrite it.
+        if (demoTempF() != null) return;
         ref.current.actions.setWeather(tempF, here ? "near you" : BOROUGHS[borough] ? st.settings.borough : "New York City");
         const { state: now, actions } = ref.current;
         const today = new Date().toDateString();
