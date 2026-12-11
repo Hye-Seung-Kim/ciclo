@@ -143,10 +143,11 @@ language only. Label photos are sent to watsonx for reading and are not stored b
   on launch, every 30 minutes and when the app returns to the foreground. It asks for the phone's position rounded
   to 0.1° (about 10 km) if location is allowed, otherwise the rider's borough (Me → profile), otherwise New York
   City. A "Cold day" notification is posted at ≤ 32°F. The temperature drives the cold factor in the energy model.
-- **Map (H5)**: a live vector map ([MapLibre GL](https://maplibre.org) with [OpenFreeMap](https://openfreemap.org)
-  "positron" tiles from OpenStreetMap data, no API key) centred on the phone's real position. The range the pack has
-  left is drawn as a real circle on the map, so it stays to scale when the rider pans or zooms. MapLibre loads only
-  when the map opens. The tile server sees which tiles are loaded; the position itself is not stored.
+- **Map (H5)**: a live vector map centred on the phone's real position: [Mapbox GL JS](https://docs.mapbox.com/mapbox-gl-js/)
+  with the Mapbox "Light" style when `VITE_MAPBOX_TOKEN` is set, otherwise [MapLibre GL](https://maplibre.org) with
+  [OpenFreeMap](https://openfreemap.org) tiles (no key). The range the pack has left is drawn as a real circle on the map,
+  so it stays to scale when the rider pans or zooms. The map library loads only when the map opens. The map provider
+  sees which tiles are loaded (and Mapbox counts map loads); the position itself is not stored.
 - **Profile**: name and borough are set by the rider (Me → tap the profile card).
 - **Savings (C2)**: a new rider starts at $0 of a $500 goal; only "Load demo data" fills in the demo amounts.
 
@@ -165,7 +166,8 @@ The server's `source` field (`"watsonx"`, `"claude"` or `"rules"`) tells the app
 
 - **Env vars**: `WATSONX_APIKEY` (or `WATSONX_API_KEY`), `WATSONX_PROJECT_ID`, `WATSONX_URL`
   (e.g. `https://us-south.ml.cloud.ibm.com`), `WATSONX_MODEL` (or `WATSONX_MODEL_ID`), optional
-  `WATSONX_VISION_MODEL`; optional `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `AI_TEXT`. `.env` is gitignored.
+  `WATSONX_VISION_MODEL`; optional `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `AI_TEXT`; optional `VITE_MAPBOX_TOKEN` (a public `pk.` token,
+  read at build time, so set it where the app is built; restrict it to your domains in the Mapbox account). `.env` is gitignored.
 - **Project ID must be the UUID**, from the watsonx.ai project's *Manage → General* tab, not the project name.
 - **Use `/ml/v1/text/chat`**, not `/ml/v1/text/generation` (deprecated; Granite 4 is chat-tuned). Images are
   sent as `image_url` content parts in the same chat call.

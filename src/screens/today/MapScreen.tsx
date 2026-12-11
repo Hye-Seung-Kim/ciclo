@@ -1,8 +1,10 @@
 /**
- * H5 Today · riding map. A live vector map (MapLibre GL + OpenFreeMap "positron" tiles from OpenStreetMap data,
- * no API key) centred on the phone's position, with the range the pack has left drawn as a real circle on the map
- * (to scale, stays put when you pan or zoom). The position stays on the phone: it is only used to place the map
- * and is never stored. MapLibre is loaded on demand so it doesn't weigh down the rest of the app.
+ * H5 Today · riding map. A live vector map centred on the phone's position, with the range the pack has left drawn
+ * as a real circle on the map (to scale, stays put when you pan or zoom).
+ *   - Mapbox GL JS + Mapbox "Light" when VITE_MAPBOX_TOKEN (a public pk.* token) is set at build time;
+ *   - otherwise MapLibre GL + OpenFreeMap "positron" (OpenStreetMap data, no key).
+ * The position stays on the phone: it is only used to place the map and is never stored. The map library is loaded
+ * on demand so it doesn't weigh down the rest of the app.
  */
 import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
@@ -14,7 +16,10 @@ import { fmtDuration, fmtTime } from "../../lib/format";
 import { useRide } from "./useRide";
 import s from "./today.module.css";
 
-const STYLE = "https://tiles.openfreemap.org/styles/positron";
+const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN as string | undefined;
+const MAPBOX_STYLE = "mapbox://styles/mapbox/light-v11";
+const OFM_STYLE = "https://tiles.openfreemap.org/styles/positron";
+type MarkerCtor = new (o: { element: HTMLElement; anchor?: "bottom"; offset?: [number, number] }) => Marker;
 const NYC: [number, number] = [-73.97, 40.71];
 const BRAND = "#2E5BFF";
 
@@ -63,26 +68,39 @@ export function MapView() {
   useEffect(() => {
     let dead = false;
     void (async () => {
-      const [ml, worker] = await Promise.all([
-        import("maplibre-gl"),
-        import("maplibre-gl/dist/maplibre-gl-worker.mjs?url"),
-        import("maplibre-gl/dist/maplibre-gl.css"),
-      ]);
-      // The worker URL is computed at runtime inside MapLibre, so the bundler can't see it; hand it over.
-      ml.setWorkerUrl(worker.default);
-      if (dead || !box.current) return;
-      const m = new ml.Map({ container: box.current, center: NYC, zoom: 11, attributionControl: false, pitchWithRotate: false, dragRotate: false });
-      // OpenFreeMap's highway-shield layers carry a filter MapLibre rejects (console warnings); a delivery map doesn't need shields.
-      m.setStyle(STYLE, { transformStyle: (_prev, next) => ({ ...next, layers: next.layers.filter((l) => !l.id.startsWith("highway-shield")) }) });
+      let m: MlMap;
+      let MarkerC: MarkerCtor;
+      const options = { center: NYC, zoom: 11, attributionControl: false as const, pitchWithRotate: false, dragRotate: false };
+      if (MAPBOX_TOKEN) {
+        const [{ default: mb }] = await Promise.all([import("mapbox-gl"), import("mapbox-gl/dist/mapbox-gl.css")]);
+        if (dead || !box.current) return;
+        // Same API surface as MapLibre for everything used here (markers, a GeoJSON source, fitBounds).
+        m = new mb.Map({ ...options, container: box.current, accessToken: MAPBOX_TOKEN, style: MAPBOX_STYLE, projection: "mercator" }) as unknown as MlMap;
+        MarkerC = mb.Marker as unknown as MarkerCtor;
+      } else {
+        const [ml, worker] = await Promise.all([
+          import("maplibre-gl"),
+          import("maplibre-gl/dist/maplibre-gl-worker.mjs?url"),
+          import("maplibre-gl/dist/maplibre-gl.css"),
+        ]);
+        // The worker URL is computed at runtime inside MapLibre, so the bundler can't see it; hand it over.
+        ml.setWorkerUrl(worker.default);
+        if (dead || !box.current) return;
+        const lm = new ml.Map({ ...options, container: box.current });
+        // OpenFreeMap's highway-shield layers carry a filter MapLibre rejects (console warnings); a delivery map doesn't need shields.
+        lm.setStyle(OFM_STYLE, { transformStyle: (_prev, next) => ({ ...next, layers: next.layers.filter((l) => !l.id.startsWith("highway-shield")) }) });
+        m = lm;
+        MarkerC = ml.Marker;
+      }
       m.touchZoomRotate.disableRotation();
       map.current = m;
       const dot = document.createElement("div");
       dot.className = s.youMarker;
       dot.innerHTML = '<img src="/icons/today-halo.svg" width="56" height="56" alt=""><img src="/icons/today-you.svg" width="22" height="22" alt="">';
-      you.current = new ml.Marker({ element: dot });
+      you.current = new MarkerC({ element: dot });
       const tag = document.createElement("span");
       tag.className = s.ringLabel;
-      label.current = new ml.Marker({ element: tag, anchor: "bottom", offset: [0, -4] });
+      label.current = new MarkerC({ element: tag, anchor: "bottom", offset: [0, -4] });
       m.on("load", () => {
         m.addSource("range", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
         m.addLayer({ id: "range-fill", type: "fill", source: "range", paint: { "fill-color": BRAND, "fill-opacity": 0.1 } });
@@ -137,7 +155,17 @@ export function MapView() {
       </p>
       <p className={s.srOnly}>{pack ? `Battery ${pack.id} reaches about ${mi} miles from you.` : ""}</p>
       <span className={s.grow} />
-      <p className={s.attrib}>© OpenFreeMap © OpenMapTiles © OpenStreetMap contributors</p>
+      {MAPBOX_TOKEN ? (
+        <p className={s.attrib}>
+          {/* Mapbox's own logo (styled by mapbox-gl.css); its default spot would sit under the card below. */}
+          <a className="mapboxgl-ctrl-logo" href="https://www.mapbox.com/" target="_blank" rel="noopener noreferrer" aria-label="Mapbox" />
+          <a href="https://www.mapbox.com/about/maps/" target="_blank" rel="noopener noreferrer">© Mapbox</a>
+          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap</a>
+          <a href="https://apps.mapbox.com/feedback/" target="_blank" rel="noopener noreferrer">Improve this map</a>
+        </p>
+      ) : (
+        <p className={s.attrib}>© OpenFreeMap © OpenMapTiles © OpenStreetMap contributors</p>
+      )}
       {pack && (
         <button type="button" className={cx(s.live, s.mapLive)} onClick={() => navigate("/today")} aria-label={`Battery ${pack.id}, ${fmtDuration(mins)}, ${mi} miles left. Show card view`}>
           <span className={s.liveRow}>

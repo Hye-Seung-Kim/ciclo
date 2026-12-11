@@ -158,6 +158,11 @@
 .mapToggle .mapOn { background: var(--color-ink); color: var(--color-card); font-weight: 600; }
 .privacy { align-self: center; display: flex; align-items: center; gap: 6px; padding: 5px 10px 5px 8px; border-radius: 4px; background: var(--color-card); font-size: 12px; letter-spacing: -0.06px; color: var(--color-text-secondary); }
 .attrib { align-self: flex-end; margin-right: 0; font-size: 10px; color: var(--color-text-secondary); }
+.attrib { display: flex; align-items: center; gap: 6px; }
+.attrib a { color: inherit; text-decoration: none; }
+.attrib :global(a.mapboxgl-ctrl-logo) { margin: 0 2px 0 0; transform: scale(0.85); transform-origin: right center; }
+/* The built-in Mapbox logo sits bottom-left under the battery card; it is shown in the attribution row instead. */
+.mapBox :global(.mapboxgl-ctrl-logo) { display: none; }
 .mapLive { gap: 12px; }
 .mapLive .liveValue { font-size: 28px; font-weight: 600; letter-spacing: -0.56px; line-height: 1.3; font-variant-numeric: tabular-nums; }
 
@@ -205,7 +210,7 @@
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .mapContentWrap { position: static; pointer-events: none; }
 .mapContentWrap > * { pointer-events: auto; }
-.mapContentWrap > .grow, .mapContentWrap > .attrib { pointer-events: none; }
+.mapContentWrap > .grow { pointer-events: none; }
 .mapContentWrap > :not(.mapLayer) { position: relative; }
 .mapContentWrap > .srOnly { position: absolute; }
 .mapLive { width: 100%; }
