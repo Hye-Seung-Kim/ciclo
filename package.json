@@ -8,7 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "node --test src/lib/*.test.ts server/lib/*.test.ts",
+    "test": "node --loader ./test-loader.mjs --test src/lib/*.test.ts server/lib/*.test.ts",
     "api": "node --env-file-if-exists=.env server/index.ts",
     "start": "npm run build && node --env-file-if-exists=.env server/index.ts",
     "typecheck": "tsc -b"
