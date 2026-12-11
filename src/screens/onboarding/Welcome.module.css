@@ -29,13 +29,14 @@
 }
 .logo img { position: absolute; max-width: none; }
 .glow { left: -90px; top: -90px; animation: glowIn 900ms var(--ease-out) both; }
-/* The "C" fills like a charging battery: one segment at a time around the ring, top-right (white) to bottom-right (blue). */
-.tl, .tr, .l, .bl, .br { animation: segIn 420ms var(--ease-out) both; }
-.tr { animation-delay: 120ms; }
-.tl { animation-delay: 230ms; }
-.l { animation-delay: 340ms; }
-.bl { animation-delay: 450ms; }
-.br { animation-delay: 560ms; }
+/* The "C" keeps charging: segments light up one at a time around the ring, top-right (white) to bottom-right
+   (blue), hold, then dim in the same order and start again. Dim segments stay at 25% so the mark is always readable. */
+.tl, .tr, .l, .bl, .br { animation: charge 3.2s var(--ease-out) infinite both; }
+.tr { animation-delay: 0ms; }
+.tl { animation-delay: 160ms; }
+.l { animation-delay: 320ms; }
+.bl { animation-delay: 480ms; }
+.br { animation-delay: 640ms; }
 .tl { left: 50.12px; top: 32.78px; }
 .tr { left: 166.55px; top: 56.78px; }
 .l { left: 33.1px; top: 89.6px; }
@@ -61,10 +62,15 @@
 }
 .start:active { transform: scale(0.98); }
 
-@keyframes segIn { from { opacity: 0; transform: scale(0.88); } }
+@keyframes charge {
+  0% { opacity: 0.25; transform: scale(0.94); }
+  14% { opacity: 1; transform: scale(1); }
+  70% { opacity: 1; transform: scale(1); }
+  88%, 100% { opacity: 0.25; transform: scale(0.94); }
+}
 @keyframes glowIn { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .tl, .tr, .l, .bl, .br { animation: glowIn 200ms ease both !important; animation-delay: 0ms !important; }
+  .tl, .tr, .l, .bl, .br { animation: none !important; }
 }
 
 /* Secondary entry for presenting: load the demo rider instead of scanning real batteries. */
