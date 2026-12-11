@@ -57,7 +57,12 @@ async function readJson(req: IncomingMessage, limit = 100_000): Promise<unknown>
     raw += chunk;
     if (raw.length > limit) throw Object.assign(new Error("too large"), { status: 413 });
   }
-  return raw ? JSON.parse(raw) : {};
+  if (!raw) return {};
+  try {
+    return JSON.parse(raw);
+  } catch {
+    throw Object.assign(new Error("invalid JSON"), { status: 400 });
+  }
 }
 
 const TYPES: Record<string, string> = {

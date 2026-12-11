@@ -20,6 +20,7 @@ async function iamToken(apiKey: string): Promise<string> {
   if (token && token.exp - 60_000 > Date.now()) return token.value;
   const res = await fetch("https://iam.cloud.ibm.com/identity/token", {
     method: "POST",
+    signal: AbortSignal.timeout(15_000),
     headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
     body: new URLSearchParams({ grant_type: "urn:ibm:params:oauth:grant-type:apikey", apikey: apiKey }),
   });
@@ -33,6 +34,8 @@ export async function watsonxChat(cfg: WatsonxConfig, system: string, messages: 
   const access = await iamToken(cfg.apiKey);
   const res = await fetch(`${cfg.url}/ml/v1/text/chat?version=${cfg.version}`, {
     method: "POST",
+    // A hung request must not hold the rider: the caller falls back to the next backend or the rules.
+    signal: AbortSignal.timeout(30_000),
     headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json", Accept: "application/json" },
     body: JSON.stringify({
       model_id: cfg.model,
@@ -63,8 +66,11 @@ export async function visionJson(cfg: WatsonxConfig, prompt: string, image: stri
   const access = await iamToken(cfg.apiKey);
   for (const model of cfg.visionModels) {
     for (let attempt = 0; attempt < 2; attempt++) {
-      const res = await fetch(`${cfg.url}/ml/v1/text/chat?version=${cfg.version}`, {
+      let res: Response;
+      try {
+        res = await fetch(`${cfg.url}/ml/v1/text/chat?version=${cfg.version}`, {
         method: "POST",
+        signal: AbortSignal.timeout(45_000),
         headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({
           model_id: model,
@@ -73,7 +79,12 @@ export async function visionJson(cfg: WatsonxConfig, prompt: string, image: stri
           temperature: 0,
           messages: [{ role: "user", content: [{ type: "text", text: prompt }, { type: "image_url", image_url: { url: image } }] }],
         }),
-      });
+        });
+      } catch (e) {
+        // Timed out or network error: try the next vision model.
+        console.warn(`[vision] ${model} ${(e as Error).name}`);
+        break;
+      }
       if (res.ok) {
         const j = (await res.json()) as { choices?: { message?: { content?: string } }[] };
         return parseJsonLoose(j.choices?.[0]?.message?.content ?? "");
