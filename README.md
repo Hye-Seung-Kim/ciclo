@@ -201,7 +201,13 @@ comparison with the Figma frames. Those scripts are not part of the repo.
 
 ## AI tools used
 
-- **IBM watsonx.ai**: runtime models (Granite for text, vision models for labels), as described above.
-- **Anthropic Claude** (optional, runtime): backup or alternative text backend for Ask and insights (`AI_TEXT`).
-- **IBM Bob**: see `docs/ibm-bob-usage.md`.
-- **Claude Code**: implementation of the screens from Figma, state, energy model and API server.
+How the work was split, stated plainly:
+
+| Tool | Role | Where it shows |
+|---|---|---|
+| **Claude Code** and other AI coding assistants | Generated the first version of the code: screens from the Figma file, state, energy model, API server | Commit history up to the start of the Bob phase |
+| **IBM Bob** | Refactoring, review and tests of the generated code (energy model, Ask API, privacy of what reaches watsonx.ai) | `docs/ibm-bob-usage.md`: each session's task, what Bob suggested, what we kept; commits tagged `[Bob]` |
+| **IBM watsonx.ai** | Runtime AI in the app: Granite for Ask and tips, vision models for label reading | "IBM watsonx.ai" above |
+| **Anthropic Claude** (optional) | Runtime backup text backend for Ask and tips (`AI_TEXT`) | "Anthropic Claude" above |
+
+Every AI-generated change was reviewed and tested by us before it was committed.
