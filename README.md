@@ -2,9 +2,9 @@
 
 **Live app: [ciclo-iota.vercel.app](https://ciclo-iota.vercel.app/)** (open it on a phone; on a desktop it shows in a phone frame)
 
-> The Vercel deployment serves the app itself. The AI features need the Node API (`/api`) and, for forecasts, the
-> Python Granite TTM service, which run locally (see Setup) and are not deployed there yet; without them the app
-> answers from its built-in rules.
+> The app is on Vercel; the API and the Granite TTM forecast service run on Render
+> ([`/api/health`](https://ciclo-api-h5ca.onrender.com/api/health)). On Render's free plan they sleep after 15 minutes
+> without traffic, so the first request after that can take about a minute.
 
 Battery management for e-bike delivery riders who own their batteries. Ciclo turns what the phone already
 knows (shift hours, riding time, weather) and what the rider tells it (battery label, charger, charges) into
