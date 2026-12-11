@@ -1,18 +1,22 @@
 /**
- * Ciclo API server (no dependencies; Node ≥ 22 runs this TypeScript file directly).
+ * Ciclo API server (Node ≥ 22 runs this TypeScript file directly; one dependency, the Anthropic SDK).
  *
- *   POST /api/ask      Ask Ciclo → IBM watsonx.ai chat (Granite) grounded in the rider's battery summary.
+ *   POST /api/ask      Ask Ciclo → IBM watsonx.ai chat (Granite) grounded in the rider's battery summary,
+ *                      with Anthropic Claude as an optional second text backend (see AI_TEXT).
  *   GET  /api/health   Which backend is active.
  *   *                  In production, serves the built app from ../dist.
  *
  * Env (.env in the project root, see .env.example):
  *   WATSONX_APIKEY, WATSONX_PROJECT_ID, WATSONX_URL (e.g. https://us-south.ml.cloud.ibm.com), WATSONX_MODEL
+ *   ANTHROPIC_API_KEY, ANTHROPIC_MODEL (default claude-opus-5-5): optional, for Ask and insights only
+ *   AI_TEXT: text backends in the order tried, default "watsonx,claude" (Claude answers only if watsonx fails)
  * Without credentials the server answers from built-in rules (source: "rules") so the demo still works.
  */
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
+import Anthropic from "@anthropic-ai/sdk";
 
 const PORT = Number(process.env.PORT ?? 8787);
 const APIKEY = process.env.WATSONX_APIKEY ?? process.env.WATSONX_API_KEY ?? "";
@@ -24,6 +28,15 @@ const WX_VERSION = process.env.WATSONX_VERSION ?? "2024-10-08";
 const VISION_MODEL = process.env.WATSONX_VISION_MODEL ?? "mistralai/mistral-small-3-1-24b-instruct-2503";
 /** Tried in order when a model is rate-limited (free plans cap concurrent requests per model). */
 const VISION_MODELS = [VISION_MODEL, "meta-llama/llama-4-maverick-17b-128e-instruct-fp8", "mistralai/mistral-medium-2505"].filter((m, i, a) => a.indexOf(m) === i);
+const HAS_WATSONX = Boolean(APIKEY && PROJECT_ID);
+const CLAUDE_MODEL = process.env.ANTHROPIC_MODEL ?? "claude-opus-5-5";
+const claude = process.env.ANTHROPIC_API_KEY ? new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, timeout: 30_000, maxRetries: 1 }) : null;
+type TextBackend = "watsonx" | "claude";
+/** Text backends for Ask and insights, in the order tried; only the ones with credentials. Label/charger scans stay on watsonx. */
+const TEXT_ORDER = (process.env.AI_TEXT ?? "watsonx,claude")
+  .split(",")
+  .map((p) => p.trim())
+  .filter((p, i, a): p is TextBackend => a.indexOf(p) === i && ((p === "watsonx" && HAS_WATSONX) || (p === "claude" && claude !== null)));
 const DIST = fileURLToPath(new URL("../dist/", import.meta.url));
 
 type Ctx = {
@@ -44,8 +57,9 @@ type Answer = {
   emergency?: boolean;
   stats?: { label: string; value: string; note?: string }[];
   links?: { label: string; to: string }[];
-  source: "watsonx" | "rules";
+  source: Source;
 };
+type Source = TextBackend | "rules";
 
 /* ---------------- watsonx.ai ---------------- */
 
@@ -103,23 +117,58 @@ function facts(ctx: Ctx): string[] {
   return lines;
 }
 
-async function askWatsonx(question: string, history: { role: string; text: string }[], ctx: Ctx): Promise<string> {
+type Msg = { role: "user" | "assistant"; content: string };
+
+async function watsonxChat(system: string, messages: Msg[], maxTokens: number): Promise<string> {
   const access = await iamToken();
-  const messages = [
-    { role: "system", content: systemPrompt(ctx) },
-    ...history.slice(-6).map((m) => ({ role: m.role === "assistant" ? "assistant" : "user", content: m.text })),
-    { role: "user", content: question },
-  ];
   const res = await fetch(`${WX_URL}/ml/v1/text/chat?version=${WX_VERSION}`, {
     method: "POST",
     headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json", Accept: "application/json" },
-    body: JSON.stringify({ model_id: MODEL, project_id: PROJECT_ID, messages, max_tokens: 300, temperature: 0.2 }),
+    body: JSON.stringify({ model_id: MODEL, project_id: PROJECT_ID, messages: [{ role: "system", content: system }, ...messages], max_tokens: maxTokens, temperature: 0.2 }),
   });
   if (!res.ok) throw new Error(`watsonx ${res.status}: ${(await res.text()).slice(0, 300)}`);
   const j = (await res.json()) as { choices?: { message?: { content?: string } }[] };
   const text = j.choices?.[0]?.message?.content?.trim();
   if (!text) throw new Error("watsonx: empty answer");
   return text;
+}
+
+async function claudeChat(system: string, messages: Msg[]): Promise<string> {
+  // Claude needs the conversation to start with the rider.
+  const first = messages.findIndex((m) => m.role === "user");
+  const res = await claude!.beta.messages.create({
+    model: CLAUDE_MODEL,
+    // Thinking is always on for this model and counts toward max_tokens; length is set by the prompt.
+    max_tokens: 4000,
+    output_config: { effort: "low" }, // short chat answers: low effort keeps them fast
+    // If Claude declines on a safety classifier, the API retries on a fallback model inside the same call.
+    betas: ["server-side-fallback-2026-07-01"],
+    fallbacks: "default",
+    system,
+    messages: messages.slice(first < 0 ? messages.length : first),
+  });
+  if (res.stop_reason === "refusal") throw new Error(`claude refused (${res.stop_details?.category ?? "unknown"})`);
+  const text = res.content
+    .map((b) => (b.type === "text" ? b.text : ""))
+    .join("")
+    .trim();
+  if (!text) throw new Error(`claude: empty answer (${res.stop_reason})`);
+  return text;
+}
+
+/** First backend that answers, in TEXT_ORDER; null when none is configured or all failed (caller uses rules). */
+async function generate(system: string, messages: Msg[], maxTokens: number, tag: string): Promise<{ text: string; source: TextBackend } | null> {
+  for (const backend of TEXT_ORDER) {
+    try {
+      const text = backend === "watsonx" ? await watsonxChat(system, messages, maxTokens) : await claudeChat(system, messages);
+      return { text, source: backend };
+    } catch (e) {
+      const err = e as Error;
+      const detail = e instanceof Anthropic.APIError ? `claude ${e.status}: ${err.message.slice(0, 200)}` : err.message;
+      console.warn(`[${tag}] ${backend} failed:`, detail);
+    }
+  }
+  return null;
 }
 
 /* ---------------- Grounding: stats and links computed from the rider's data ---------------- */
@@ -182,14 +231,12 @@ async function handleAsk(body: { question?: string; history?: { role: string; te
     };
   }
   const grounded = extras(q, ctx);
-  if (APIKEY && PROJECT_ID) {
-    try {
-      return { text: await askWatsonx(q, body.history ?? [], ctx), source: "watsonx", ...grounded };
-    } catch (e) {
-      console.warn("[ask] watsonx failed, using rules:", (e as Error).message);
-    }
-  }
-  return { text: rulesAnswer(q, ctx), source: "rules", ...grounded };
+  const messages: Msg[] = [
+    ...(body.history ?? []).slice(-6).map((m) => ({ role: m.role === "assistant" ? ("assistant" as const) : ("user" as const), content: String(m.text) })),
+    { role: "user", content: q },
+  ];
+  const ai = await generate(systemPrompt(ctx), messages, 300, "ask");
+  return ai ? { ...ai, ...grounded } : { text: rulesAnswer(q, ctx), source: "rules", ...grounded };
 }
 
 /* ---------------- Label scan (watsonx vision) ---------------- */
@@ -346,38 +393,19 @@ async function handleInsight(body: { kind?: string; context?: Ctx; facts?: strin
   const kind = String(body.kind ?? "");
   const fallback = String(body.fallback ?? "").slice(0, 400);
   if (!INSIGHT_ASK[kind] || !body.context) throw Object.assign(new Error("kind and context required"), { status: 400 });
-  if (!APIKEY || !PROJECT_ID) return { text: fallback, source: "rules" };
-  try {
-    const ctx = body.context;
-    const access = await iamToken();
-    const messages = [
-      {
-        role: "system",
-        content: [
-          "You are Ciclo, a battery coach for e-bike delivery riders. Plain words, no markdown, no greetings.",
-          `Reply in ${LANG[ctx.language] ?? "English"}.`,
-          "Only use the facts below. Never invent numbers. Never promise a battery is safe.",
-          "Facts:",
-          ...facts(ctx),
-          ...(body.facts ?? []).slice(0, 20).map((f) => `- ${String(f).slice(0, 200)}`),
-          fallback ? `- The app's own rule-based advice is: "${fallback}" (stay consistent with it).` : "",
-        ].join("\n"),
-      },
-      { role: "user", content: INSIGHT_ASK[kind] },
-    ];
-    const res = await fetch(`${WX_URL}/ml/v1/text/chat?version=${WX_VERSION}`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${access}`, "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({ model_id: MODEL, project_id: PROJECT_ID, messages, max_tokens: 120, temperature: 0.2 }),
-    });
-    if (!res.ok) throw new Error(`watsonx ${res.status}`);
-    const j = (await res.json()) as { choices?: { message?: { content?: string } }[] };
-    const text = j.choices?.[0]?.message?.content?.trim().replace(/^["']|["']$/g, "");
-    return text ? { text, source: "watsonx" } : { text: fallback, source: "rules" };
-  } catch (e) {
-    console.warn("[insight]", (e as Error).message);
-    return { text: fallback, source: "rules" };
-  }
+  const ctx = body.context;
+  const system = [
+    "You are Ciclo, a battery coach for e-bike delivery riders. Plain words, no markdown, no greetings.",
+    `Reply in ${LANG[ctx.language] ?? "English"}.`,
+    "Only use the facts below. Never invent numbers. Never promise a battery is safe.",
+    "Facts:",
+    ...facts(ctx),
+    ...(body.facts ?? []).slice(0, 20).map((f) => `- ${String(f).slice(0, 200)}`),
+    fallback ? `- The app's own rule-based advice is: "${fallback}" (stay consistent with it).` : "",
+  ].join("\n");
+  const ai = await generate(system, [{ role: "user", content: INSIGHT_ASK[kind] }], 120, "insight");
+  const text = ai?.text.replace(/^["']|["']$/g, "");
+  return ai && text ? { text, source: ai.source } : { text: fallback, source: "rules" };
 }
 
 /* ---------------- HTTP ---------------- */
@@ -416,10 +444,12 @@ async function serveStatic(path: string, res: ServerResponse) {
   }
 }
 
+const backendName = (b: TextBackend) => (b === "watsonx" ? `watsonx:${MODEL}` : `claude:${CLAUDE_MODEL}`);
+
 createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", "http://localhost");
   try {
-    if (url.pathname === "/api/health") return send(res, 200, { ok: true, backend: APIKEY && PROJECT_ID ? `watsonx:${MODEL}` : "rules", vision: APIKEY && PROJECT_ID ? VISION_MODEL : null });
+    if (url.pathname === "/api/health") return send(res, 200, { ok: true, backend: TEXT_ORDER.length ? TEXT_ORDER.map(backendName).join(" → ") : "rules", vision: HAS_WATSONX ? VISION_MODEL : null });
     if (url.pathname === "/api/scan-charger" && req.method === "POST") return send(res, 200, await handleChargerScan((await readJson(req, 6_000_000)) as never));
     if (url.pathname === "/api/recall") return send(res, 200, await handleRecall({ maker: url.searchParams.get("maker") ?? "", model: url.searchParams.get("model") ?? "" }));
     if (url.pathname === "/api/insight" && req.method === "POST") return send(res, 200, await handleInsight((await readJson(req)) as never));
@@ -432,5 +462,5 @@ createServer(async (req, res) => {
     send(res, err.status ?? 500, { error: err.message });
   }
 }).listen(PORT, () => {
-  console.log(`Ciclo API on http://localhost:${PORT} (${APIKEY && PROJECT_ID ? `watsonx ${MODEL}` : "built-in answers: set WATSONX_* in .env"})`);
+  console.log(`Ciclo API on http://localhost:${PORT} (text: ${TEXT_ORDER.length ? TEXT_ORDER.map(backendName).join(" → ") : "built-in answers: set WATSONX_* or ANTHROPIC_API_KEY in .env"})`);
 });

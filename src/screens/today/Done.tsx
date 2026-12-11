@@ -53,7 +53,7 @@ export default function Done() {
           Tomorrow
         </h2>
         <p className={s.tomorrowBody}>{tomorrow.text}</p>
-        {tomorrow.ai && <p className="t-micro">Written by IBM watsonx from your rides</p>}
+        {tomorrow.ai && <p className="t-micro">Written by {tomorrow.by === "claude" ? "Claude" : "IBM watsonx"} from your rides</p>}
       </section>
       <span className={s.grow} />
       <Button onClick={() => navigate("/today?view=plan", { replace: true })}>Plan tomorrow</Button>

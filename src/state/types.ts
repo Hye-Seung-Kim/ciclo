@@ -112,8 +112,11 @@ export interface CicloState {
   notifications: { id: string; at: string; title: string; body: string; read: boolean; kind: string; to?: string }[];
   /** The rider has set their usual shift (H0 checklist). */
   shiftSet?: boolean;
-  /** AI-written coaching lines (watsonx), cached by a key so they are only regenerated when the facts change. */
-  insights?: Record<string, { key: string; text: string; source: "watsonx" | "rules" }>;
+  /** AI-written coaching lines (watsonx, or Claude when configured), cached by a key so they are only regenerated when the facts change. */
+  insights?: Record<string, { key: string; text: string; source: AiSource }>;
   /** Battery being added in the onboarding / add-battery scan flow. */
   draft?: Partial<Battery> & { id: string };
 }
+
+/** Who wrote an AI line: a model backend on the server, or the app's built-in rules. */
+export type AiSource = "watsonx" | "claude" | "rules";

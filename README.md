@@ -18,7 +18,7 @@ npm run dev            # app on http://localhost:5180 (proxies /api to :8787)
 ```
 
 No database and no other services: rider data lives on the device (localStorage, key `ciclo:v2`), and the API
-server is a single dependency-free Node file (Node ≥ 22 runs the TypeScript directly). Without watsonx
+server is a single Node file (Node ≥ 22 runs the TypeScript directly) whose only dependency is the Anthropic SDK. Without watsonx
 credentials everything still runs; AI features fall back as described under "Fallbacks".
 
 On a desktop the app is shown in a phone frame; on a phone (or in the native shell) it fills the screen.
@@ -26,8 +26,8 @@ First launch starts empty: scan your own battery labels and Ciclo manages those 
 "Explore with demo data" (Welcome) or Me → "Load demo data" loads a demo rider (Ana, Brooklyn, batteries A/B/C,
 four weeks of history); Me → "Start over" wipes the phone back to first launch.
 
-`GET /api/health` shows which backend is active: `{"backend": "watsonx:ibm/granite-4-h-small", "vision": "<model>"}`
-or `{"backend": "rules"}`.
+`GET /api/health` shows which text backends are active, in the order tried, e.g.
+`{"backend": "watsonx:ibm/granite-4-h-small → claude:claude-opus-5-5", "vision": "<model>"}`, or `{"backend": "rules"}`.
 
 ## Architecture
 
@@ -76,8 +76,24 @@ cached until expiry), then calls `/ml/v1/text/chat?version=2024-10-08`. Two kind
 | Today H12 Shift done | `POST /api/insight` (`kind: "tomorrow"`) | Granite | Writes "Tomorrow": which pack to start with, what to charge tonight. |
 | Calendar banner | `POST /api/insight` (`kind: "month"`) | Granite | One habit tip for the month, only after ≥ 3 charges this month. |
 
-Shift done marks the AI-written line ("Written by IBM watsonx from your rides"); the Calendar banner does not
-mark it yet. `/api/insight` also accepts `kind: "today"`, which no screen calls yet.
+Shift done marks the AI-written line ("Written by IBM watsonx from your rides", or "Claude" when Claude wrote it);
+the Calendar banner does not mark it yet. `/api/insight` also accepts `kind: "today"`, which no screen calls yet.
+
+### Anthropic Claude (optional second text backend)
+
+Ask and the insight lines can also be answered by Claude (`claude-opus-5-5`, Anthropic SDK, effort `low`). Set
+`ANTHROPIC_API_KEY` in `.env`; `AI_TEXT` sets the order the text backends are tried in:
+
+| `AI_TEXT` | Ask / insights |
+|---|---|
+| `watsonx,claude` (default) | Granite answers; Claude only when watsonx fails (rate limit, outage), then the built-in rules |
+| `claude,watsonx` | Claude first, Granite as the backup |
+| `watsonx` | Granite only (Claude is never called) |
+
+Claude gets exactly the same system prompt and facts as Granite, so grounding, safety and privacy below apply to both.
+Label and charger scans always use the watsonx vision models. The response's `source` field (`"watsonx"`, `"claude"`
+or `"rules"`) says which one answered. Server-side refusal fallback (`fallbacks: "default"`) is on: if Claude
+declines a request, the API retries it on a fallback model in the same call.
 
 ### Grounding
 
@@ -98,7 +114,7 @@ mark it yet. `/api/insight` also accepts `kind: "today"`, which no screen calls 
 
 ### Privacy
 
-The model sees no GPS, addresses or names: `buildContext()` sends battery facts, shift times, temperature and
+The model (Granite or Claude) sees no GPS, addresses or names: `buildContext()` sends battery facts, shift times, temperature and
 language only. Label photos are sent to watsonx for reading and are not stored by the server.
 
 ## Live data (no demo values)
@@ -127,17 +143,17 @@ language only. Label photos are sent to watsonx for reading and are not stored b
 | Feature | Without credentials, or when watsonx fails |
 |---|---|
 | Label / charger scan | `no-model` / `unreadable` → O3c Scan failed shows the actual reason → O3b type the values in |
-| Ask | Built-in rule answers from the same facts (`source: "rules"`); offline → question queued (A4) and sent later |
-| Insights | The app's rule-based sentence is shown until (and unless) Granite answers |
+| Ask | Next backend in `AI_TEXT` (Claude, if configured), then built-in rule answers from the same facts (`source: "rules"`); offline → question queued (A4) and sent later |
+| Insights | Next backend in `AI_TEXT`; the app's rule-based sentence is shown until (and unless) a model answers |
 | Recall | Not an AI call: U.S. CPSC recalls database (`saferproducts.gov`). If it doesn't answer, the app says "Couldn't check now", never a fake "none found". |
 
-The server's `source` field (`"watsonx"` or `"rules"`) tells the app which one answered.
+The server's `source` field (`"watsonx"`, `"claude"` or `"rules"`) tells the app which one answered.
 
 ### Setting this up fresh
 
 - **Env vars**: `WATSONX_APIKEY` (or `WATSONX_API_KEY`), `WATSONX_PROJECT_ID`, `WATSONX_URL`
   (e.g. `https://us-south.ml.cloud.ibm.com`), `WATSONX_MODEL` (or `WATSONX_MODEL_ID`), optional
-  `WATSONX_VISION_MODEL`. `.env` is gitignored.
+  `WATSONX_VISION_MODEL`; optional `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL`, `AI_TEXT`. `.env` is gitignored.
 - **Project ID must be the UUID**, from the watsonx.ai project's *Manage → General* tab, not the project name.
 - **Use `/ml/v1/text/chat`**, not `/ml/v1/text/generation` (deprecated; Granite 4 is chat-tuned). Images are
   sent as `image_url` content parts in the same chat call.
@@ -186,5 +202,6 @@ comparison with the Figma frames. Those scripts are not part of the repo.
 ## AI tools used
 
 - **IBM watsonx.ai**: runtime models (Granite for text, vision models for labels), as described above.
+- **Anthropic Claude** (optional, runtime): backup or alternative text backend for Ask and insights (`AI_TEXT`).
 - **IBM Bob**: see `docs/ibm-bob-usage.md`.
 - **Claude Code**: implementation of the screens from Figma, state, energy model and API server.

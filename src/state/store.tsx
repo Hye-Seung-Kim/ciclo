@@ -3,7 +3,7 @@
  * Screens read state with useCiclo() and change it only through the actions below.
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useState, type ReactNode } from "react";
-import type { AskMessage, Battery, CicloState, LogEntry, Place, Settings, Shift } from "./types";
+import type { AiSource, AskMessage, Battery, CicloState, LogEntry, Place, Settings, Shift } from "./types";
 import { createEmpty, createSeed } from "./seed";
 import { liveLevel } from "../lib/energy";
 import { takeGpsMiles } from "../lib/rideTracker";
@@ -151,7 +151,7 @@ function useActions(state: CicloState, dispatch: (a: Action) => void) {
         if (s.kind !== "idle" && s.batteryId === id) dispatch({ type: "patch", patch: { session: { ...s, startedAt: nowIso(), startLevel: v } } });
         log({ type: "battery", batteryId: id, toLevel: v, note: "level corrected" });
       },
-      setInsight: (kind: string, entry: { key: string; text: string; source: "watsonx" | "rules" }) =>
+      setInsight: (kind: string, entry: { key: string; text: string; source: AiSource }) =>
         dispatch({ type: "patch", patch: { insights: { ...(state.insights ?? {}), [kind]: entry } } }),
       logBump: (batteryId: string, severity: "small" | "hard" | "fall", note?: string) => log({ type: "bump", batteryId, severity, note }),
       recordSafetyCheck: (batteryId: string, ok: boolean, note?: string) => {

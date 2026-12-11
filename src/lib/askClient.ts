@@ -3,7 +3,7 @@
  * location-free summary of the rider's batteries so answers are grounded in their own data.
  * If the request fails (offline, server down) the caller shows the A4 offline state and queues the question.
  */
-import type { CicloState } from "../state/types";
+import type { AiSource, CicloState } from "../state/types";
 import { planShift, hoursLeft, milesPerFullCharge, replaceAround } from "./energy";
 
 export interface AskAnswer {
@@ -11,8 +11,8 @@ export interface AskAnswer {
   emergency?: boolean;
   stats?: { label: string; value: string; note?: string }[];
   links?: { label: string; to: string }[];
-  /** "watsonx" when the model answered, "rules" when the server fell back to built-in answers. */
-  source: "watsonx" | "rules";
+  /** Which model answered ("watsonx" or "claude"), or "rules" when the server fell back to built-in answers. */
+  source: AiSource;
 }
 
 /** What the model may see. No GPS, addresses or names. */

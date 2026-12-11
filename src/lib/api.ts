@@ -2,10 +2,10 @@
  * Client calls to the Ciclo API (server/index.ts). All AI runs on IBM watsonx.ai server-side:
  *   /api/scan-charger  charger label photo → output V / A (vision model)
  *   /api/recall        maker / model → U.S. CPSC recalls lookup
- *   /api/insight       short coaching lines from the rider's own data (Granite), with a rule-based fallback
+ *   /api/insight       short coaching lines from the rider's own data (Granite, or Claude if configured), with a rule-based fallback
  */
 import { useEffect } from "react";
-import type { CicloState } from "../state/types";
+import type { AiSource, CicloState } from "../state/types";
 import { useCiclo } from "../state/store";
 import { buildContext } from "./askClient";
 
@@ -50,14 +50,14 @@ export async function checkRecall(maker?: string, model?: string): Promise<Recal
  * An AI-written line (watsonx Granite) for `kind`, regenerated only when `key` changes.
  * Shows `fallback` (the app's rule-based text) until the answer arrives, and whenever AI is unavailable.
  */
-export function useInsight(kind: "tomorrow" | "month" | "today", key: string, fallback: string, facts: string[] = []): { text: string; ai: boolean } {
+export function useInsight(kind: "tomorrow" | "month" | "today", key: string, fallback: string, facts: string[] = []): { text: string; ai: boolean; by: AiSource } {
   const { state, actions } = useCiclo();
   const cached = state.insights?.[kind];
   const fresh = cached?.key === key;
   useEffect(() => {
     if (fresh || !key) return;
     let alive = true;
-    postJson<{ text: string; source: "watsonx" | "rules" }>("/api/insight", { kind, context: buildContext(state as CicloState), facts, fallback }, 30_000)
+    postJson<{ text: string; source: AiSource }>("/api/insight", { kind, context: buildContext(state as CicloState), facts, fallback }, 30_000)
       .then((r) => alive && actions.setInsight(kind, { key, text: r.text || fallback, source: r.source }))
       .catch(() => alive && actions.setInsight(kind, { key, text: fallback, source: "rules" }));
     return () => {
@@ -66,5 +66,5 @@ export function useInsight(kind: "tomorrow" | "month" | "today", key: string, fa
     // Only refetch when the facts key changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kind, key, fresh]);
-  return key && fresh && cached ? { text: cached.text, ai: cached.source === "watsonx" } : { text: fallback, ai: false };
+  return key && fresh && cached ? { text: cached.text, ai: cached.source !== "rules", by: cached.source } : { text: fallback, ai: false, by: "rules" };
 }
