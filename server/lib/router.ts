@@ -10,6 +10,7 @@ import { type GeneratorConfig, handleAsk } from "./ask.ts";
 import { handleInsight } from "./insight.ts";
 import { handleScan, handleChargerScan } from "./scan.ts";
 import { handleRecall } from "./recall.ts";
+import { handleForecast } from "./forecast.ts";
 
 export type RouterConfig = {
   port: number;
@@ -20,6 +21,8 @@ export type RouterConfig = {
   backendLabel: string;
   /** Vision model name shown in /api/health, or null when not configured. */
   visionLabel: string | null;
+  /** Granite TTM forecast service (forecast/service.py), or null. */
+  forecastUrl: string | null;
 };
 
 function send(res: ServerResponse, status: number, data: unknown) {
@@ -64,7 +67,7 @@ export function createRouter(cfg: RouterConfig) {
     const url = new URL(req.url ?? "/", "http://localhost");
     try {
       if (url.pathname === "/api/health")
-        return send(res, 200, { ok: true, backend: cfg.backendLabel, vision: cfg.visionLabel });
+        return send(res, 200, { ok: true, backend: cfg.backendLabel, vision: cfg.visionLabel, forecast: cfg.forecastUrl ? "granite-ttm" : null });
 
       if (url.pathname === "/api/scan-charger" && req.method === "POST")
         return send(res, 200, await handleChargerScan(cfg.watsonx, (await readJson(req, 6_000_000)) as never));
@@ -77,6 +80,9 @@ export function createRouter(cfg: RouterConfig) {
 
       if (url.pathname === "/api/scan" && req.method === "POST")
         return send(res, 200, await handleScan(cfg.watsonx, (await readJson(req, 6_000_000)) as never));
+
+      if (url.pathname === "/api/forecast" && req.method === "POST")
+        return send(res, 200, await handleForecast(cfg.forecastUrl, (await readJson(req, 300_000)) as never));
 
       if (url.pathname === "/api/ask" && req.method === "POST")
         return send(res, 200, await handleAsk(cfg.generator, (await readJson(req)) as never));

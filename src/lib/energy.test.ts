@@ -538,3 +538,46 @@ describe("chargesByWeek", () => {
     assert.equal(w4.count, 1);
   });
 });
+
+// ---------------------------------------------------------------------------
+// Granite TTM forecast on the pack (replaceAround prefers a fresh one) and range-log points
+// ---------------------------------------------------------------------------
+import { rangePoint, ttmForecast, FORECAST_FRESH_MS } from "./energy.ts";
+
+describe("replaceAround with a Granite TTM forecast", () => {
+  const now = new Date(2026, 11, 10);
+  const at = (msAgo: number) => new Date(now.getTime() - msAgo).toISOString();
+
+  it("uses a fresh forecast's month", () => {
+    const b = makePack({ health: 90, forecast: { replaceAround: "2027-03", at: at(86_400_000), model: "ttm", days: 180 } });
+    const d = replaceAround(b, now);
+    assert.equal(d.getFullYear(), 2027);
+    assert.equal(d.getMonth(), 2);
+  });
+
+  it("ignores a forecast older than two weeks and falls back to the rule", () => {
+    const stale = makePack({ health: 90, forecast: { replaceAround: "2027-03", at: at(FORECAST_FRESH_MS + 1), model: "ttm", days: 180 } });
+    const rule = makePack({ health: 90 });
+    assert.equal(ttmForecast(stale, now.getTime()), undefined);
+    assert.equal(replaceAround(stale, now).getTime(), replaceAround(rule, now).getTime());
+  });
+
+  it("ignores a forecast without a month (no decline found)", () => {
+    const b = makePack({ health: 90, forecast: { replaceAround: null, at: at(0), model: "ttm", days: 180 } });
+    assert.equal(ttmForecast(b, now.getTime()), undefined);
+  });
+
+  it("never returns a month in the past", () => {
+    const b = makePack({ forecast: { replaceAround: "2026-01", at: at(0), model: "ttm", days: 90 } });
+    assert.ok(replaceAround(b, now).getTime() >= now.getTime());
+  });
+});
+
+describe("rangePoint", () => {
+  it("is GPS miles over the share of the pack used", () => {
+    assert.equal(rangePoint(10, 40, MILD_F), 25);
+  });
+  it("scales a freezing-day reading back up to mild weather", () => {
+    assert.equal(rangePoint(8, 40, 30), 25); // 20 mi per full charge at 0.8 cold factor → 25 mild
+  });
+});

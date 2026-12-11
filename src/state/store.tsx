@@ -6,8 +6,8 @@ import { useEffect, useMemo, useReducer, type ReactNode } from "react";
 import { CicloContext } from "./context";
 import type { AiSource, AskMessage, Battery, CicloState, LogEntry, Place, Settings, Shift } from "./types";
 import { createEmpty, createSeed } from "./seed";
-import { liveLevel } from "../lib/energy";
-import { takeGpsMiles } from "../lib/rideTracker";
+import { liveLevel, rangePoint } from "../lib/energy";
+import { gpsMilesSoFar, takeGpsMiles } from "../lib/rideTracker";
 
 const KEY = "ciclo:v2"; // v2: first launch starts empty (real batteries); demo data is opt-in
 
@@ -147,11 +147,25 @@ function useActions(state: CicloState, dispatch: (a: Action) => void) {
       /** The rider corrects a pack's level to what the bike display shows; a running ride/charge restarts from it. */
       setLevel: (id: string, level: number) => {
         const v = Math.max(0, Math.min(100, Math.round(level)));
-        dispatch({ type: "battery", id, patch: { level: v } });
         const s = state.session;
+        // A level confirmed from the bike's display during a GPS-tracked ride is a real range measurement:
+        // GPS miles over the % actually used. One point a day goes into the pack's range log (for Granite TTM).
+        const b = battery(id);
+        const gps = s.kind === "riding" && s.batteryId === id ? gpsMilesSoFar(s.startedAt) : null;
+        const used = s.kind === "riding" ? s.startLevel - v : 0;
+        let rangeLog = b?.rangeLog;
+        if (b && gps != null && gps >= 1 && used >= 10) {
+          const point = { d: nowIso().slice(0, 10), mi: rangePoint(gps, used, state.weather.tempF) };
+          const prev = rangeLog?.at(-1);
+          rangeLog = prev?.d === point.d
+            ? [...rangeLog!.slice(0, -1), { d: point.d, mi: Math.round(((prev.mi + point.mi) / 2) * 100) / 100 }]
+            : [...(rangeLog ?? []), point].slice(-400);
+        }
+        dispatch({ type: "battery", id, patch: { level: v, rangeLog } });
         if (s.kind !== "idle" && s.batteryId === id) dispatch({ type: "patch", patch: { session: { ...s, startedAt: nowIso(), startLevel: v } } });
         log({ type: "battery", batteryId: id, toLevel: v, note: "level corrected" });
       },
+      setForecast: (id: string, forecast: NonNullable<Battery["forecast"]>) => dispatch({ type: "battery", id, patch: { forecast } }),
       setInsight: (kind: string, entry: { key: string; text: string; source: AiSource }) =>
         dispatch({ type: "patch", patch: { insights: { ...(state.insights ?? {}), [kind]: entry } } }),
       logBump: (batteryId: string, severity: "small" | "hard" | "fall", note?: string) => log({ type: "bump", batteryId, severity, note }),

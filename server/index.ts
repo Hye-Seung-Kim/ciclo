@@ -10,6 +10,7 @@
  *   WATSONX_APIKEY, WATSONX_PROJECT_ID, WATSONX_URL (e.g. https://us-south.ml.cloud.ibm.com), WATSONX_MODEL
  *   ANTHROPIC_API_KEY, ANTHROPIC_MODEL (default claude-opus-5-5): optional, for Ask and insights only
  *   AI_TEXT: text backends in the order tried, default "watsonx,claude" (Claude answers only if watsonx fails)
+ *   FORECAST_URL: the Granite TTM forecast service (forecast/service.py), e.g. http://localhost:8790; optional
  * Without credentials the server answers from built-in rules (source: "rules") so the demo still works.
  */
 import { fileURLToPath } from "node:url";
@@ -68,6 +69,7 @@ createRouter({
   watsonx: watsonxCfg,
   backendLabel: TEXT_ORDER.length ? TEXT_ORDER.map(backendName).join(" → ") : "rules",
   visionLabel: HAS_WATSONX ? VISION_MODEL : null,
+  forecastUrl: process.env.FORECAST_URL ? process.env.FORECAST_URL.replace(/\/$/, "") : null,
 }).listen(PORT, () => {
   console.log(
     `Ciclo API on http://localhost:${PORT} (text: ${

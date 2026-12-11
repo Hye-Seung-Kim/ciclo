@@ -2,7 +2,8 @@
  * Demo seed: a rider in Brooklyn with three packs, matching the Figma screens
  * (Ana R., batteries A/B/C, 11 AM–9 PM shift, 31°F). All values are fictional demo data.
  */
-import type { CicloState, LogEntry } from "./types";
+import type { Battery, CicloState, LogEntry } from "./types";
+import { milesPerFullCharge } from "../lib/energy";
 
 const DAY = 86_400_000;
 
@@ -15,6 +16,30 @@ function monthsAgo(n: number): string {
   const d = new Date();
   d.setMonth(d.getMonth() - n);
   return d.toISOString();
+}
+
+/** Deterministic 0–1 noise. */
+const rand = (n: number) => {
+  const x = Math.sin(n * 12.9898) * 43758.5453;
+  return x - Math.floor(x);
+};
+
+/**
+ * Simulated range log since the pack was first used: on most work days the rider confirmed the bike's % during a
+ * GPS-tracked ride, giving miles per full charge at mild temperature. Health falls along the pack's trend
+ * (faster for a pack that drains faster), with ±4% measurement noise. Fictional demo data.
+ */
+function demoRangeLog(b: Battery, salt: number): { d: string; mi: number }[] {
+  const days = Math.floor((Date.now() - Date.parse(b.inUseSince)) / DAY);
+  const rate = b.drainingFaster ? 1.0 : 0.6; // health points a month
+  const out: { d: string; mi: number }[] = [];
+  for (let d = days; d >= 1; d--) {
+    if (d % 7 === 3 || rand(d * 31 + salt) < 0.3) continue; // day off, or no confirmed reading that day
+    const health = Math.min(100, b.health + (rate * d) / 30.44);
+    const mi = milesPerFullCharge({ ...b, health, drainingFaster: false }, 70) * (1 + (rand(d * 17 + salt * 7) - 0.5) * 0.08);
+    out.push({ d: new Date(Date.now() - d * DAY).toISOString().slice(0, 10), mi: Math.round(mi * 100) / 100 });
+  }
+  return out;
 }
 
 let seq = 0;
@@ -44,7 +69,7 @@ function seedLog(): LogEntry[] {
 
 export function createSeed(): CicloState {
   seq = 0;
-  return {
+  const state: CicloState = {
     version: 1,
     onboarded: true,
     startedAt: new Date(Date.now() - 30 * DAY).toISOString(), // four weeks of history: past the learning week, so Today opens on the plan (H1)
@@ -97,6 +122,9 @@ export function createSeed(): CicloState {
       { id: "n3", at: at(7, 9, 0), title: "Recall check", body: "No recalls for A, B or C.", read: true, kind: "recall" },
     ],
   };
+  // Range logs for the packs in use (what the Granite TTM forecast reads); C is too new for a forecast yet.
+  state.batteries = state.batteries.map((b, i) => (b.status === "retired" ? b : { ...b, rangeLog: demoRangeLog(b, i + 1) }));
+  return state;
 }
 
 /**

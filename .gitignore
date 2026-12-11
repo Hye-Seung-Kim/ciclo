@@ -25,3 +25,6 @@ dist-ssr
 
 .env
 test-photos/
+
+forecast/.venv/
+__pycache__/

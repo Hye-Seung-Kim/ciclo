@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "test": "node --import ./test-loader.mjs --test src/lib/*.test.ts server/lib/*.test.ts",
     "api": "node --env-file-if-exists=.env server/index.ts",
+    "forecast": "forecast/.venv/bin/python forecast/service.py",
     "start": "npm run build && node --env-file-if-exists=.env server/index.ts",
     "typecheck": "tsc -b"
   },

@@ -144,8 +144,30 @@ export function minutesLeft(b: Battery, tempF: number, level: number): number {
   return hoursLeft(b, tempF, level) * 60;
 }
 
-/** "Replace around" month from health trend: health falls ~1.2 points/month, replace at 70%. */
+/** A Granite TTM forecast counts for two weeks; after that the rule-based estimate is used until a new one arrives. */
+export const FORECAST_FRESH_MS = 14 * 86_400_000;
+export function ttmForecast(b: Battery, now = Date.now()) {
+  const f = b.forecast;
+  return f?.replaceAround && now - Date.parse(f.at) < FORECAST_FRESH_MS ? f : undefined;
+}
+
+/** Miles per full charge at mild temperature for a pack's range log (cold days are scaled back up). */
+export function rangePoint(miles: number, pctUsed: number, tempF: number): number {
+  return Math.round((miles / (pctUsed / 100) / coldFactor(tempF)) * 100) / 100;
+}
+
+/**
+ * "Replace around" month. A fresh forecast from the pack's own range log (measured trend, with Granite TTM's
+ * near-term forecast; see forecast/service.py) wins; otherwise the rule-based trend: health falls ~0.6 points a month
+ * (1.0 when draining faster), replace at 70%.
+ */
 export function replaceAround(b: Battery, from = new Date()): Date {
+  const ttm = ttmForecast(b, from.getTime());
+  if (ttm?.replaceAround) {
+    const [y, m] = ttm.replaceAround.split("-").map(Number);
+    const d = new Date(y, m - 1, 15);
+    return d < from ? new Date(from) : d;
+  }
   const perMonth = b.drainingFaster ? 1.0 : 0.6;
   const months = Math.max(0, (b.health - 70) / perMonth);
   const d = new Date(from);

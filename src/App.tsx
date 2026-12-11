@@ -5,6 +5,7 @@ import { useCiclo } from "./state/hooks";
 import { useAlerts } from "./lib/alerts";
 import { useWeather } from "./lib/weather";
 import { useRideTracking } from "./lib/rideTracker";
+import { useForecasts } from "./lib/forecast";
 import { routes as onboarding } from "./screens/onboarding/routes";
 import { routes as today } from "./screens/today/routes";
 import { routes as batteries } from "./screens/batteries/routes";
@@ -22,6 +23,7 @@ function AppRoutes() {
   useAlerts();
   useWeather();
   useRideTracking();
+  useForecasts();
   // The rider's language (M3) applies app-wide.
   useEffect(() => {
     document.documentElement.lang = state.settings.language;

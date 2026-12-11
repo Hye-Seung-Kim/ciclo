@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useCiclo, useNow } from "../../state/hooks";
 import type { Battery } from "../../state/types";
-import { coldFactor, minutesLostPerDay } from "../../lib/energy";
+import { coldFactor, minutesLostPerDay, ttmForecast } from "../../lib/energy";
 import { BatteryBadge, Screen } from "../../ui";
 import { cx } from "../../ui/cx";
 import HealthChart from "./HealthChart";
@@ -42,6 +42,7 @@ function DetailView({ b, overlay }: { b: Battery; overlay?: ReactNode }) {
   const typLo = Math.max(60, typicalMid - 4);
   const typHi = Math.min(100, typicalMid + 4);
   const { now: endNow, unplug: endUnplug } = forecastDates(b, now);
+  const ttm = ttmForecast(b, now.getTime());
 
   // Miles per full charge: now vs new, and the last six months (seasonal temperature + wear).
   const milesNow = Math.round(milesAt(b, b.health, temp));
@@ -169,6 +170,12 @@ function DetailView({ b, overlay }: { b: Battery; overlay?: ReactNode }) {
             <strong>{monthYear(endUnplug)}</strong>
           </div>
         </div>
+        {ttm && (
+          <p className="t-micro" style={{ color: "var(--color-text-secondary)" }}>
+            From {ttm.days} days of your rides.
+            {ttm.nextRange != null && ` IBM Granite TTM expects about ${Math.round(ttm.nextRange)} mi per full charge in mild weather over the next ${ttm.horizonDays ?? 60} days.`}
+          </p>
+        )}
         <span className={s.divider} />
         <Link to={`/batteries/${L}/how`} className={s.howRow}>
           <img src="/icons/info.svg" width={14} height={14} alt="" className={s.icon14} />

@@ -1,5 +1,11 @@
 # Ciclo
 
+**Live app: [ciclo-iota.vercel.app](https://ciclo-iota.vercel.app/)** (open it on a phone; on a desktop it shows in a phone frame)
+
+> The Vercel deployment serves the app itself. The AI features need the Node API (`/api`) and, for forecasts, the
+> Python Granite TTM service, which run locally (see Setup) and are not deployed there yet; without them the app
+> answers from its built-in rules.
+
 Battery management for e-bike delivery riders who own their batteries. Ciclo turns what the phone already
 knows (shift hours, riding time, weather) and what the rider tells it (battery label, charger, charges) into
 work-sized answers: *how many hours do my batteries cover today, when should I charge or swap, and when is it
@@ -15,12 +21,20 @@ npm install
 cp .env.example .env   # add IBM watsonx.ai credentials (optional, see below)
 npm run api            # API on http://localhost:8787
 npm run dev            # app on http://localhost:5180 (proxies /api to :8787)
-npm test               # unit tests (energy model)
+npm test               # unit tests
+
+# Optional: the Granite TTM forecast service (Python 3.11–3.13; about 1 GB with PyTorch)
+python3.11 -m venv forecast/.venv && forecast/.venv/bin/pip install -r forecast/requirements.txt
+npm run forecast       # http://localhost:8790; set FORECAST_URL=http://localhost:8790 in .env
 ```
 
-No database and no other services: rider data lives on the device (localStorage, key `ciclo:v2`), and the API
-server is a small set of Node modules (Node ≥ 22 runs the TypeScript directly) whose only dependency is the Anthropic SDK. Without watsonx
-credentials everything still runs; AI features fall back as described under "Fallbacks".
+No database: rider data lives on the device (localStorage, key `ciclo:v2`). Two small services:
+- the **API server** (`server/`, Node ≥ 22 runs the TypeScript directly; only dependency the Anthropic SDK): watsonx.ai,
+  Claude, recalls, and the app in production;
+- the **forecast service** (`forecast/`, Python): IBM Granite TTM on each battery's range log.
+
+Without watsonx credentials or the forecast service everything still runs; features fall back as described under
+"Fallbacks".
 
 On a desktop the app is shown in a phone frame; on a phone (or in the native shell) it fills the screen.
 First launch starts empty: scan your own battery labels and Ciclo manages those batteries.
@@ -33,6 +47,9 @@ four weeks of history); Me → "Start over" wipes the phone back to first launch
 ## Architecture
 
 ```
+forecast/
+  service.py        Python service: IBM Granite TTM (r2.1 daily models) on a battery's range log
+  requirements.txt  granite-tsfm (pulls PyTorch and transformers)
 server/
   index.ts          Entry: reads env, picks the text backends, starts the server
   lib/
@@ -44,6 +61,7 @@ server/
     insight.ts      POST /api/insight
     scan.ts         POST /api/scan, /api/scan-charger (label photos)
     recall.ts       GET /api/recall (U.S. CPSC recalls)
+    forecast.ts     POST /api/forecast → the Python forecast service (FORECAST_URL)
     router.ts       Routes, JSON helpers, static files from dist/ in production
 src/
   App.tsx           Router, phone frame, alerts hook
@@ -124,10 +142,36 @@ declines a request, the API retries it on a fallback model in the same call.
   and the rider confirms or corrects every value (O4 "Is this right?") before anything is saved. Wh is derived
   as V × Ah when only two of the three are printed.
 
+## IBM Granite TTM forecast (Python)
+
+`forecast/service.py` runs **IBM Granite TTM** (TinyTimeMixer, `ibm-granite/granite-timeseries-ttm-r2`, Apache-2.0,
+about 0.5 M parameters, runs on a laptop CPU) through IBM's `granite-tsfm` package.
+
+- **Input, per battery: its range log.** One value a day: miles per full charge in mild weather, measured as GPS miles
+  over the battery % the rider confirmed from the bike's display during a ride (`setLevel` in `src/state/store.tsx`;
+  cold days are scaled back up with the same cold factor the app uses). Days without a reading are interpolated.
+  Dates and numbers only, never locations.
+- **Model choice:** the daily r2.1 variants `180-60-ft-l1-r2.1` (180 days of history → 60-day forecast) or, with
+  90–179 days of history, `90-30-ft-r2.1`. Under 90 days the service answers `short-history` and the app keeps its
+  rule-based estimate. Values are standard-scaled per series before inference, as the model card requires.
+- **Output:** TTM's range forecast for the next 30–60 days (shown on the battery screen: "IBM Granite TTM expects about
+  28 mi per full charge in mild weather over the next 60 days"), and a replacement month: when the trend of the
+  measured history reaches 70% of the pack's range when new. That month feeds `replaceAround()`, so every screen
+  (battery list and detail, Calendar, Compare, the report, and the facts Ask sees) uses the same month while the
+  forecast is fresh (two weeks).
+- **Why the month is not taken from TTM itself:** TTM is a short-horizon forecaster. On a slow decline (about 1% of
+  range a month) its 60-day forecast stays nearly flat, and mixing it into the trend pushed battery B's month from
+  April to November 2027. So TTM gives the near-term range and the measured trend gives the month.
+- **Demo data:** the demo rider has simulated range logs since each pack was first used (B: 243 days, so the 180-day
+  model; A: 117 days, the 90-day model; C: 54 days, too new, so rule-based). Results on real riders are not measured.
+
+`npm run forecast` starts it on port 8790; the API calls it when `FORECAST_URL` is set.
+
 ### Privacy
 
 The model (Granite or Claude) sees no GPS, addresses or names: `buildContext()` sends battery facts, shift times, temperature and
-language only. Label photos are sent to watsonx for reading and are not stored by the server.
+language only. Label photos are sent to watsonx for reading and are not stored by the server. The forecast
+service gets a battery's range log (dates and miles per full charge) and nothing else.
 
 ## Live data (no demo values)
 
@@ -158,6 +202,7 @@ language only. Label photos are sent to watsonx for reading and are not stored b
 | Label / charger scan | `no-model` / `unreadable` → O3c Scan failed shows the actual reason → O3b type the values in |
 | Ask | Next backend in `AI_TEXT` (Claude, if configured), then built-in rule answers from the same facts (`source: "rules"`); offline → question queued (A4) and sent later |
 | Insights | Next backend in `AI_TEXT`; the app's rule-based sentence is shown until (and unless) a model answers |
+| Forecast | No `FORECAST_URL`, service down, or under 90 days of range log → `{ ok: false }`; the rule-based replacement month stays |
 | Recall | Not an AI call: U.S. CPSC recalls database (`saferproducts.gov`). If it doesn't answer, the app says "Couldn't check now", never a fake "none found". |
 
 The server's `source` field (`"watsonx"`, `"claude"` or `"rules"`) tells the app which one answered.
@@ -213,14 +258,18 @@ comparison with the Figma frames. Those scripts are not part of the repo.
 
 ## Honest limits
 
-- Forecasts use the transparent baseline model above, tuned to the demo data. A model trained on real ride logs
-  (for example IBM Granite TTM time-series forecasting) is the next step, not part of this build.
+- **Forecasts:** hours, range and plans use the transparent energy model above. The replacement month uses Granite
+  TTM's service when a pack has 90+ days of range log, otherwise the rule-based trend. TTM runs zero-shot (not
+  fine-tuned on battery data), the demo's range logs are simulated, and accuracy on real riders has not been measured.
+  Granite TSPulse (unusual drain) is still a next step.
+- **Deployment:** the Vercel site serves only the app. The Node API and the Python forecast service need a server
+  host (PyTorch is too large for serverless functions); until then the live site uses the built-in fallbacks.
 - **Battery %** is estimated from time, pack size, health and temperature; Ciclo has no connection to the bike.
   The rider corrects it from the bike's display ("Bike shows a different %?").
 - **In the browser**, GPS and alerts only run while the app is open. Counting with the screen locked needs the
   native shell with a background-location plugin. On iPhone, web notifications only work after "Add to Home Screen".
 - Ciclo gives practical guidance, not a battery-safety guarantee.
-- The CPSC recalls API was unreachable during development, so the "found" path has not been seen live.
+- The CPSC recalls lookup works ("no recalls found" seen live); a "recall found" result has not been seen live.
 - All rider data in the demo is fictional.
 
 ## AI tools used

@@ -13,7 +13,7 @@ Demo data ("Explore with demo data" on Welcome, or Me → Load demo data) skips 
 | 6 | Alerts (app open or in background tab) | N3 Notifications, system notifications | "X is full, unplug" and "Swap soon" (≤15 min left), once per session, if enabled in Me. | |
 | 7 | Anytime questions | A0–A4 Ask | Answers grounded in the rider's own battery facts; emergency words → "Get out / call 911" on device, offline too. | **Granite** chat |
 | 8 | Weekly / monthly | B1 Batteries, B2 detail, B3 safety check, C0–C5 Calendar | Health trend, time lost a day, charge habits, monthly insight. | **Granite** writes the monthly habit tip in the Calendar banner (after ≥3 charges this month) |
-| 9 | Battery ageing → replacement | B2 → C2 Get ready (savings) → C3 How to replace → B9 Replace → B12 Return old → step 2 for the new pack | Replace-around month, savings plan, drop-off, then scan the new pack. | (Vision again for the new label) |
+| 9 | Battery ageing → replacement | B2 → C2 Get ready (savings) → C3 How to replace → B9 Replace → B12 Return old → step 2 for the new pack | Replace-around month (from the pack's own range log once it has 90+ days), savings plan, drop-off, then scan the new pack. | **Granite TTM** forecasts range from the range log (confirmed % + GPS miles); vision again for the new label |
 | 10 | Problems | H9 Log a bump → B3 Safety check → B4 Stop using; B8 Recall | Hard hit / fall asks for a safety check; any "yes" stops the pack. | |
 
 ## AI endpoints (server/lib/)
@@ -24,6 +24,7 @@ Demo data ("Explore with demo data" on Welcome, or Me → Load demo data) skips 
 | `POST /api/scan-charger` | same vision models | Type the output in |
 | `POST /api/ask` | Granite chat (`WATSONX_MODEL_ID`, default `ibm/granite-4-h-small`) | Built-in answers |
 | `POST /api/insight` | Granite chat | The app's rule-based sentence |
+| `POST /api/forecast` | IBM Granite TTM (`forecast/service.py`, Python) on the pack's range log: 60-day range forecast; replacement month from the measured trend | Rule-based replacement month (no service, or under 90 days of history) |
 | `GET /api/recall` | — (U.S. CPSC recalls database) | "Couldn't check now" (never a fake "none found") |
 
 Free watsonx plans limit concurrent requests per model; the vision endpoint retries and switches models on HTTP 429.

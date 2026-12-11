@@ -83,10 +83,11 @@ export function addMonths(d: Date, m: number) {
 
 /** Forecast dates: as charged now vs. unplugging when full (slower wear). */
 export function forecastDates(b: Battery, now = new Date()) {
-  const rate = healthPerMonth(b);
-  const months = Math.max(0, (b.health - 70) / rate);
+  // Same month every screen shows (Granite TTM when fresh, else the rule-based trend).
+  const at = replaceAround(b, now);
+  const months = Math.max(0, (at.getFullYear() - now.getFullYear()) * 12 + at.getMonth() - now.getMonth());
   return {
-    now: addMonths(now, Math.round(months)),
+    now: addMonths(now, months),
     unplug: addMonths(now, Math.round(months / 0.75)),
   };
 }

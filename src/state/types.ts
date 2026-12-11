@@ -33,6 +33,24 @@ export interface Battery {
   recall?: { notice: string; maker: string; announcedAt: string };
   /** Last lookup in the U.S. CPSC recalls database (by maker / model from the label). */
   recallCheck?: { status: "none" | "found" | "unavailable" | "unknown"; at: string; message: string; recalls?: { title: string; date: string; url: string }[] };
+  /**
+   * Range log: one point a day of miles per full charge at mild temperature, measured as GPS miles over the % drop the
+   * rider confirmed from the bike's display. Dates and numbers only. This is what the Granite TTM forecast reads.
+   */
+  rangeLog?: { d: string; mi: number }[];
+  /** Latest Granite TTM forecast for this pack (server/lib/forecast.ts → forecast/service.py). */
+  forecast?: {
+    /** Month the measured range trend reaches 70% of new (null: no decline yet). */
+    replaceAround: string | null;
+    at: string;
+    model: string;
+    /** Days of history TTM read (90 or 180). */
+    days: number;
+    healthNow?: number;
+    /** Granite TTM: average miles per full charge (mild weather) over the next 30–60 days. */
+    nextRange?: number;
+    horizonDays?: number;
+  };
 }
 
 export type Session =
