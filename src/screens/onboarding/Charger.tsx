@@ -1,6 +1,7 @@
 import { useRef, useState, type ChangeEvent } from "react";
 import { scanCharger } from "../../lib/api";
 import { fileToDataUrl } from "../../lib/image";
+import { isDemoMode, SAMPLE_CHARGERS, sampleFile } from "../../lib/demo";
 import { Button, Sheet, TextButton } from "../../ui";
 import { useCiclo } from "../../state/hooks";
 import { P, chargerMatches, chargerVoltsFor, hasMark, useFlow } from "./flow";
@@ -30,7 +31,10 @@ export default function Charger() {
   const onPhoto = async (e: ChangeEvent<HTMLInputElement>) => {
     const f = e.target.files?.[0];
     e.target.value = "";
-    if (!f) return;
+    if (f) await readPhoto(f);
+  };
+  const [demo] = useState(isDemoMode);
+  const readPhoto = async (f: File) => {
     setReading(true);
     setReadMsg(null);
     try {
@@ -71,6 +75,16 @@ export default function Charger() {
         {reading ? "Reading the charger label…" : readFromPhoto ? "Scan the charger label again" : "Scan the charger label"}
       </Button>
       <input ref={fileRef} type="file" accept="image/*" capture="environment" hidden onChange={onPhoto} />
+      {demo && (
+        <div className={o.samples} aria-label="Sample charger labels (demo)">
+          {SAMPLE_CHARGERS.map((c) => (
+            <button key={c.src} type="button" className={o.sample} disabled={reading} onClick={async () => readPhoto(await sampleFile(c.src))}>
+              <img src={c.src} alt="" />
+              <span>{c.label}</span>
+            </button>
+          ))}
+        </div>
+      )}
       {readMsg && (
         <p className={o.note} role="status">
           {readMsg}

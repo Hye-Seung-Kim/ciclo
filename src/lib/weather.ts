@@ -5,6 +5,7 @@
  */
 import { useEffect, useRef } from "react";
 import { useCiclo } from "../state/hooks";
+import { demoTempF } from "./demo";
 
 const BOROUGHS: Record<string, [number, number]> = {
   manhattan: [40.78, -73.97],
@@ -53,6 +54,12 @@ export function useWeather() {
     let busy = false;
     const update = async (force: boolean) => {
       const { state: st } = ref.current;
+      // Demo mode with a pinned temperature (/demo): keep it, don't fetch the live weather.
+      const pinned = demoTempF();
+      if (pinned != null) {
+        if (st.weather.tempF !== pinned || !st.weather.live) ref.current.actions.setWeather(pinned, "demo");
+        return;
+      }
       if (busy || (!force && Date.now() - Date.parse(st.weather.updatedAt) < REFRESH_MS && st.weather.live)) return;
       busy = true;
       try {

@@ -5,6 +5,7 @@ import { cx } from "../../ui/cx";
 import { useCiclo } from "../../state/hooks";
 import { P, useEnsureDraft, useFlow } from "./flow";
 import { scanLabel, setScanFailure, toDraft } from "../../lib/scanClient";
+import { isDemoMode, SAMPLE_LABELS } from "../../lib/demo";
 import s from "./Scan.module.css";
 
 type Cam = "starting" | "live" | "unavailable";
@@ -62,6 +63,7 @@ export default function ScanLayout() {
   const { go, back } = useFlow();
 
   const videoRef = useRef<HTMLVideoElement>(null);
+  const [demo] = useState(isDemoMode);
   const fileRef = useRef<HTMLInputElement>(null);
   const [stream, setStream] = useState<MediaStream | null>(null);
   const canStream = typeof navigator !== "undefined" && !!navigator.mediaDevices?.getUserMedia;
@@ -178,16 +180,19 @@ export default function ScanLayout() {
     const f = e.target.files?.[0];
     e.target.value = "";
     if (!f) return;
-    const src = URL.createObjectURL(f);
+    fromImage(URL.createObjectURL(f), true);
+  };
+  /** A picked photo (blob URL) or a demo sample (static URL): same capture and read path. */
+  const fromImage = (src: string, revoke: boolean) => {
     const img = new Image();
     img.onload = () => {
       const { url, quality } = grab(img, img.naturalWidth, img.naturalHeight);
-      URL.revokeObjectURL(src);
+      if (revoke) URL.revokeObjectURL(src);
       keep(url);
       void read(url, quality);
     };
     img.onerror = () => {
-      URL.revokeObjectURL(src);
+      if (revoke) URL.revokeObjectURL(src);
       setScanFailure({ reason: "unreadable", message: "That file couldn't be opened as a photo." });
       go(P.failed);
     };
@@ -275,6 +280,17 @@ export default function ScanLayout() {
         </div>
 
         <div className={s.grow} />
+
+        {demo && live && (
+          <div className={s.samples} aria-label="Sample labels (demo)">
+            {SAMPLE_LABELS.map((l) => (
+              <button key={l.src} type="button" className={s.sample} onClick={() => fromImage(l.src, false)} disabled={phase !== "aim"}>
+                <img src={l.src} alt="" />
+                <span>{l.label}</span>
+              </button>
+            ))}
+          </div>
+        )}
 
         <div className={cx(s.controls, !live && s.hidden)} inert={!live}>
           <div className={s.side}>

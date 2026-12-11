@@ -237,6 +237,20 @@ npx cap sync && npx cap open ios
 
 `npm start` builds the app and serves it plus `/api` from the same Node server on `$PORT`.
 
+## Demo scenes (`/demo`)
+
+For recording the presentation: open `/demo` (locally or on the live site). Each button loads the right data and opens
+the screen; the AI steps are live, the rider's history in scenes 2–3 is simulated.
+
+| Scene | Button sets up | Opens |
+|---|---|---|
+| 1 · Register with one photo (watsonx vision) | Empty phone + demo mode: sample label photos to tap in the scan and charger steps (48 V UL 2849, 36 V UL 2271, 52 V with no safety mark) | Welcome |
+| 2 · Today's plan (energy model) | Demo rider A/B/C; optionally pins the deck's 31°F morning so the plan reads "charge B at lunch, 8 of 10 h" on any day | Today |
+| 3 · B is fading (Granite TTM, Granite) | Demo rider + real Granite TTM forecasts (waits for them) | Battery B |
+
+`/demo/card?t=Title&s=Subtitle` shows a full-screen title card (e.g. "4 weeks later · Simulated ride history").
+Demo mode lasts for the browser tab; "Turn demo mode off" on `/demo` brings back live weather and hides the samples.
+
 ## Deployment (Vercel + Render)
 
 - **App → Vercel** (`vercel.json`: every non-`/api` path serves `index.html`). Build-time env vars:

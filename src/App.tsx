@@ -12,6 +12,7 @@ import { routes as batteries } from "./screens/batteries/routes";
 import { routes as calendar } from "./screens/calendar/routes";
 import { routes as ask } from "./screens/ask/routes";
 import { routes as me } from "./screens/me/routes";
+import { routes as demo } from "./screens/demo/routes";
 
 function Home() {
   const { state } = useCiclo();
@@ -36,6 +37,7 @@ function AppRoutes() {
     ...calendar,
     ...ask,
     ...me,
+    ...demo,
     { path: "*", element: <Home /> },
   ]);
 }

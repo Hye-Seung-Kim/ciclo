@@ -73,3 +73,10 @@
 /* Neutral light surface behind O2 / O7 (Figma shows the screen behind as a placeholder). */
 .surface { background: var(--color-surface); }
 .iconTileLg { width: 64px; height: 64px; border-radius: 16px; }
+
+/* Demo mode only: sample charger labels (same reading path as a photo). */
+.samples { display: flex; gap: 8px; }
+.sample { flex: 1 0 0; display: flex; align-items: center; gap: 8px; padding: 6px; border-radius: 10px; background: var(--color-fill-soft); font-size: 12px; text-align: left; transition: transform var(--dur-press) var(--ease-out); }
+.sample:active { transform: scale(0.97); }
+.sample:disabled { opacity: 0.4; }
+.sample img { width: 56px; height: 36px; object-fit: cover; border-radius: 6px; flex: none; }
