@@ -248,6 +248,8 @@ the screen; the AI steps are live, the rider's history in scenes 2–3 is simula
 | 2 · Today's plan (energy model) | Demo rider A/B/C; optionally pins the deck's 31°F morning so the plan reads "charge B at lunch, 8 of 10 h" on any day | Today |
 | 3 · B is fading (Granite TTM, Granite) | Demo rider + real Granite TTM forecasts (waits for them) | Battery B |
 
+`/demo/labels` shows fictional battery and charger labels large on a battery-case mockup (←/→ to switch, H hides
+the hint): open it full screen on a laptop and scan it with the phone's camera in scene 1.
 `/demo/card?t=Title&s=Subtitle` shows a full-screen title card (e.g. "4 weeks later · Simulated ride history").
 Demo mode lasts for the browser tab; "Turn demo mode off" on `/demo` brings back live weather and hides the samples.
 

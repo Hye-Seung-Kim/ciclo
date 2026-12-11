@@ -135,6 +135,7 @@ export default function DemoScenes() {
 
       <section className={s.extras}>
         <p className={s.num}>EXTRAS</p>
+        <Link to="/demo/labels" className={s.link}>Labels to scan with a real camera (open on a laptop, full screen)</Link>
         <Link to="/demo/card?t=4%20weeks%20later&s=Simulated%20ride%20history" className={s.link}>Transition card: "4 weeks later"</Link>
         <Link to="/demo/lock" className={s.link}>Lock screen: alerts (design)</Link>
         <Link to="/demo/lock-charging" className={s.link}>Lock screen: charging (design)</Link>
