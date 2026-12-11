@@ -2,10 +2,11 @@
  * Shared Ciclo UI. Screens compose these; flow-specific pieces live next to each screen.
  * Icons are the Figma SVG exports in /public/icons (use <Icon name="…" />).
  */
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useNow } from "../state/store";
 import s from "./ui.module.css";
+import { overlayOnScreen, prefersReducedMotion, SHEET_EXIT_MS, useOverlayMark } from "./motion";
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
@@ -83,10 +84,12 @@ export function Screen({
   /** Sheets/dialogs rendered above the screen. */
   overlay?: ReactNode;
 }) {
+  // A page entrance plays when the page replaces another page, not when a sheet over it opens or closes.
+  const [enter] = useState(() => !overlayOnScreen());
   return (
     <>
       <main className={cx(s.screen, dark && s.dark, className)}>
-        <div className={cx(s.content, !tabBar && s.contentNoTab, contentClassName)}>{children}</div>
+        <div className={cx(s.content, !tabBar && s.contentNoTab, enter && s.enter, contentClassName)}>{children}</div>
       </main>
       <StatusBar dark={statusDark ?? dark} />
       {tabBar && <TabBar />}
@@ -204,11 +207,24 @@ export function Divider() {
 
 /** Bottom sheet over the current screen (Figma "Sheet": white, 20px top radius, close button top-right). */
 export function Sheet({ children, onClose, dark = false, label, className }: { children: ReactNode; onClose: () => void; dark?: boolean; label: string; className?: string }) {
+  useOverlayMark();
+  // Replacing another sheet (onboarding steps): crossfade in place instead of sliding up again.
+  const [swap] = useState(overlayOnScreen);
+  const [closing, setClosing] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  // Close (X or tap outside) slides back down the way it came, then leaves the route.
+  const close = () => {
+    if (closing) return;
+    if (prefersReducedMotion()) return onClose();
+    setClosing(true);
+    timer.current = setTimeout(onClose, SHEET_EXIT_MS);
+  };
   return (
     <>
-      <div className={s.dim} onClick={onClose} />
-      <div className={cx(s.sheet, dark && s.sheetDark, className)} role="dialog" aria-modal="true" aria-label={label}>
-        <button className={s.close} onClick={onClose} aria-label="Close">
+      <div className={cx(s.dim, swap && s.dimStay, closing && s.dimOut)} onClick={close} />
+      <div className={cx(s.sheet, dark && s.sheetDark, swap && s.sheetSwap, closing && s.sheetOut, className)} role="dialog" aria-modal="true" aria-label={label}>
+        <button className={s.close} onClick={close} aria-label="Close">
           <img src="/icons/x.svg" alt="" width={16} height={16} />
         </button>
         {children}
@@ -219,6 +235,7 @@ export function Sheet({ children, onClose, dark = false, label, className }: { c
 
 /** Centered dialog (M2 Delete history). */
 export function Dialog({ children, onClose, label }: { children: ReactNode; onClose: () => void; label: string }) {
+  useOverlayMark();
   return (
     <>
       <div className={s.dim} onClick={onClose} />

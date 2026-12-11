@@ -18,6 +18,17 @@
   min-height: 100%;
   padding: calc(var(--top-inset) + 8px) 20px calc(120px + var(--bottom-inset));
 }
+/* Page entrance: content rises 8px and fades in, children 30ms apart. `translate` (not transform) so it never
+   fights a child's own transform; `backwards` so nothing is left on the element afterwards. */
+.enter > * { animation: pageIn var(--dur-page) var(--ease-out) backwards; }
+.enter > :nth-child(2) { animation-delay: 30ms; }
+.enter > :nth-child(3) { animation-delay: 60ms; }
+.enter > :nth-child(4) { animation-delay: 90ms; }
+.enter > :nth-child(5) { animation-delay: 120ms; }
+.enter > :nth-child(n + 6) { animation-delay: 150ms; }
+/* The page behind a sheet stays still: the sheet is the thing that moves. */
+:global(.device):has([aria-modal="true"]) .enter > * { animation: none; }
+@keyframes pageIn { from { opacity: 0; translate: 0 8px; } }
 .contentNoTab { padding-bottom: calc(40px + var(--bottom-inset)); }
 .dark { background: var(--color-ink); color: var(--color-card); }
 
@@ -64,6 +75,8 @@
   letter-spacing: -0.06px;
   color: var(--color-text-secondary);
 }
+.tab { transition: transform var(--dur-press) var(--ease-out); }
+.tab:active { transform: scale(0.95); }
 .tabActive { background: var(--color-line); color: var(--color-ink); font-weight: 600; }
 .tab img { width: 24px; height: 24px; }
 
@@ -100,9 +113,11 @@
   border-radius: 12px;
   font-size: 16px; font-weight: 500; letter-spacing: -0.08px; line-height: 1.3;
   white-space: nowrap;
-  transition: transform 120ms ease, opacity 120ms ease;
+  transition: transform var(--dur-press) var(--ease-out), opacity var(--dur-press) ease;
 }
-.btn:active { transform: scale(0.98); }
+.btn:active { transform: scale(0.97); }
+button.card { transition: transform var(--dur-press) var(--ease-out); }
+button.card:active { transform: scale(0.98); }
 .btn:disabled { opacity: 0.4; cursor: default; }
 .primary { background: var(--color-brand); color: var(--color-card); }
 .secondary { background: var(--color-card); color: var(--color-ink); border: 1px solid var(--color-line); }
@@ -137,6 +152,7 @@
   text-align: center;
   font-size: 14px; letter-spacing: -0.07px; line-height: 1.3;
   color: var(--color-text-secondary);
+  transition: background-color 200ms ease, color 200ms ease;
 }
 .segmentOn { background: var(--color-card); color: var(--color-ink); font-weight: 500; }
 
@@ -147,13 +163,15 @@
   width: 27px; height: 27px; border-radius: 50%;
   background: var(--color-card);
   box-shadow: 0 3px 8px rgb(0 0 0 / 0.15);
-  transition: transform 200ms ease;
+  transition: transform 200ms var(--ease-out);
 }
 .toggleOn { background: var(--color-brand); }
 .toggleOn::after { transform: translateX(20px); }
 
 /* ---------- List row ---------- */
 .row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 16px; text-align: left; }
+button.row { transition: background-color var(--dur-press) ease; }
+button.row:active { background-color: var(--color-fill-soft); }
 .rowIcon { flex: none; width: 20px; height: 20px; }
 .rowText { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .rowTitle { font-size: 16px; font-weight: 500; letter-spacing: -0.08px; line-height: 1.3; }
@@ -185,7 +203,14 @@
   border-radius: 8px;
   background: var(--color-line);
 }
+.close { transition: transform var(--dur-press) var(--ease-out); }
+.close:active { transform: scale(0.92); }
 .close img { width: 16px; height: 16px; }
+/* Sheet replacing a sheet: crossfade in place, the dim stays. Closing: slide back down, dim fades out. */
+.sheetSwap { animation: fadeIn 200ms var(--ease-out) both; }
+.dimStay { animation: none; }
+.sheetOut { animation: slideDown 220ms var(--ease-drawer) forwards; pointer-events: none; }
+.dimOut { animation: fadeOut 220ms var(--ease-out) forwards; pointer-events: none; }
 
 /* ---------- Dialog ---------- */
 .dialog {
@@ -196,9 +221,17 @@
   background: var(--color-card);
   border-radius: 20px;
   text-align: center;
-  animation: pop 220ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  animation: pop 220ms var(--ease-out) both;
 }
 
 @keyframes fadeIn { from { opacity: 0; } }
+@keyframes fadeOut { to { opacity: 0; } }
 @keyframes slideUp { from { transform: translateY(100%); } }
-@keyframes pop { from { opacity: 0; transform: translateY(-50%) scale(0.94); } }
+@keyframes slideDown { to { transform: translateY(100%); } }
+@keyframes pop { from { opacity: 0; transform: translateY(-50%) scale(0.96); } }
+
+/* Reduced motion: keep a short fade for page and sheet entrances (they say "something new is here"), drop the movement. */
+@media (prefers-reduced-motion: reduce) {
+  .enter > *, .sheet, .dialog { animation: fadeIn 160ms ease both !important; animation-delay: 0ms !important; }
+  :global(.device):has([aria-modal="true"]) .enter > * { animation: none !important; }
+}
