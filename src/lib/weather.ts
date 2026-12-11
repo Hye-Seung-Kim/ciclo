@@ -7,7 +7,8 @@ import { useEffect, useRef } from "react";
 import { useCiclo } from "../state/hooks";
 import { demoTempF } from "./demo";
 
-const BOROUGHS: Record<string, [number, number]> = {
+/** Borough centroids [lat, lon], used when the phone's position isn't available (weather, map). */
+export const BOROUGHS: Record<string, [number, number]> = {
   manhattan: [40.78, -73.97],
   brooklyn: [40.65, -73.95],
   queens: [40.73, -73.79],
@@ -15,7 +16,7 @@ const BOROUGHS: Record<string, [number, number]> = {
   "the bronx": [40.84, -73.86],
   "staten island": [40.58, -74.15],
 };
-const NYC: [number, number] = [40.71, -74.01];
+export const NYC: [number, number] = [40.71, -74.01];
 const REFRESH_MS = 30 * 60_000;
 
 function position(allowed: boolean): Promise<[number, number] | null> {

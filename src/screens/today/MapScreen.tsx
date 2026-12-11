@@ -14,6 +14,7 @@ import { cx } from "../../ui/cx";
 import { useCiclo } from "../../state/hooks";
 import { fmtDuration, fmtTime } from "../../lib/format";
 import { useRide } from "./useRide";
+import { BOROUGHS, NYC as NYC_LATLON } from "../../lib/weather";
 import s from "./today.module.css";
 
 const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN as string | undefined;
@@ -43,12 +44,19 @@ export function MapView() {
   const allowed = state.settings.permissions.location;
   const [pos, setPos] = useState<[number, number] | null>(null);
   const [located, setLocated] = useState<"unknown" | "on" | "off">("unknown");
+  // Location off (or not found): show the range around the rider's borough, else New York City, and say so.
+  const boroughKey = state.settings.borough.trim().toLowerCase();
+  const area = BOROUGHS[boroughKey] ? state.settings.borough.trim() : "New York City";
+  const approx = !pos && (!allowed || located === "off");
+  const [aLat, aLon] = BOROUGHS[boroughKey] ?? NYC_LATLON;
+  const atLon = pos ? pos[0] : approx ? aLon : null;
+  const atLat = pos ? pos[1] : approx ? aLat : null;
   const [ready, setReady] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<MlMap | null>(null);
   const you = useRef<Marker | null>(null);
   const label = useRef<Marker | null>(null);
-  const framed = useRef(false);
+  const framed = useRef<"real" | "approx" | null>(null);
 
   useEffect(() => {
     if (!allowed || !("geolocation" in navigator)) return;
@@ -120,28 +128,33 @@ export function MapView() {
   // Place the rider, the range circle and its label; frame the circle the first time we know where they are.
   useEffect(() => {
     const m = map.current;
-    if (!m || !ready || !pos) return;
+    if (!m || !ready || atLon == null || atLat == null) return;
+    const at: [number, number] = [atLon, atLat];
     const r = Math.max(0.1, miles);
-    (m.getSource("range") as GeoJSONSource | undefined)?.setData(circle(pos, r));
-    you.current?.setLngLat(pos).addTo(m);
-    const top: [number, number] = [pos[0], pos[1] + (r * 1.609) / 110.574];
+    (m.getSource("range") as GeoJSONSource | undefined)?.setData(circle(at, r));
+    // The "you" dot only for a real position, never for the borough fallback.
+    if (pos) you.current?.setLngLat(pos).addTo(m);
+    else you.current?.remove();
+    const top: [number, number] = [at[0], at[1] + (r * 1.609) / 110.574];
     if (label.current && pack) {
       label.current.getElement().textContent = `${pack.id} reaches about ${mi} mi`;
       label.current.setLngLat(top).addTo(m);
     }
-    if (!framed.current) {
-      framed.current = true;
-      const c = circle(pos, r).geometry.coordinates[0];
+    // Frame once per kind of position (refit when a real fix replaces the borough fallback).
+    const kind = pos ? "real" : "approx";
+    if (framed.current !== kind) {
+      framed.current = kind;
+      const c = circle(at, r).geometry.coordinates[0];
       const lons = c.map((p) => p[0]);
       const lats = c.map((p) => p[1]);
       m.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: fitPadding(m.getContainer()), duration: 0, maxZoom: 15 });
     }
-  }, [ready, pos, miles, mi, pack]);
+  }, [ready, atLon, atLat, pos, miles, mi, pack]);
   return (
     <Screen className={cx(s.root, s.mapScreen)} contentClassName={s.mapContentWrap}>
       <div className={s.mapLayer} aria-hidden="true">
         <div ref={box} className={s.mapBox} />
-        {!pos && <p className={s.mapStatus}>{located === "off" ? "Can't find your location" : "Finding you…"}</p>}
+        {atLon == null && <p className={s.mapStatus}>Finding you…</p>}
       </div>
       <nav className={s.mapToggle} aria-label="View">
         <Link to="/today">Card</Link>
@@ -151,7 +164,7 @@ export function MapView() {
       </nav>
       <p className={s.privacy}>
         <img src="/icons/today-lock.svg" width={14} height={14} alt="" />
-        Route not saved
+        {approx ? `Around ${area} · location off` : "Route not saved"}
       </p>
       <p className={s.srOnly}>{pack ? `Battery ${pack.id} reaches about ${mi} miles from you.` : ""}</p>
       <span className={s.grow} />

@@ -43,6 +43,11 @@ export default function DemoScenes() {
     setDemoTemp(cold ? 31 : null);
     actions.resetDemo();
     if (cold) actions.setWeather(31, "demo");
+    // Keep location on if this browser already allows it, so the riding map shows the real position.
+    navigator.permissions
+      ?.query({ name: "geolocation" })
+      .then((p) => p.state === "granted" && actions.setPermissions({ location: true }))
+      .catch(() => {});
   };
 
   useEffect(() => {
