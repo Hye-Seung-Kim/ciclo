@@ -14,7 +14,9 @@
   pointer-events: none;
   animation: glow 4.5s ease-in-out infinite;
 }
-.heroOrb { position: absolute; left: 50%; top: 74px; width: 120px; height: 120px; margin-left: -60px; }
+.heroOrb { position: absolute; left: 50%; top: 74px; width: 120px; height: 120px; margin-left: -60px; animation: spin 16s linear infinite; }
+/* `rotate` (not transform) so the spin can run together with a transform-based pulse. */
+@keyframes spin { to { rotate: 360deg; } }
 @keyframes glow { 50% { transform: scale(1.06); opacity: 0.85; } }
 
 .hi { text-align: center; font-size: 16px; font-weight: 500; line-height: 1.3; letter-spacing: -0.32px; color: var(--color-brand); }
@@ -176,7 +178,7 @@
 /* ---------- A3 thinking ---------- */
 .thinkRow { display: flex; align-items: flex-start; gap: 10px; width: 100%; animation: rise 240ms ease both; }
 .breath { flex: none; display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; }
-.breath img { animation: breathe 1.6s ease-in-out infinite; }
+.breath img { animation: breathe 1.6s ease-in-out infinite, spin 2.4s linear infinite; }
 @keyframes breathe { 50% { transform: scale(1.18); } }
 .thinking {
   flex: 1 1 auto; min-width: 0;

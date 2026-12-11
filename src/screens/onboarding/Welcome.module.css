@@ -26,10 +26,16 @@
   width: 320px;
   height: 320px;
   margin: 56px auto 0;
-  animation: rise 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 .logo img { position: absolute; max-width: none; }
-.glow { left: -90px; top: -90px; }
+.glow { left: -90px; top: -90px; animation: glowIn 900ms var(--ease-out) both; }
+/* The "C" fills like a charging battery: one segment at a time around the ring, top-right (white) to bottom-right (blue). */
+.tl, .tr, .l, .bl, .br { animation: segIn 420ms var(--ease-out) both; }
+.tr { animation-delay: 120ms; }
+.tl { animation-delay: 230ms; }
+.l { animation-delay: 340ms; }
+.bl { animation-delay: 450ms; }
+.br { animation-delay: 560ms; }
 .tl { left: 50.12px; top: 32.78px; }
 .tr { left: 166.55px; top: 56.78px; }
 .l { left: 33.1px; top: 89.6px; }
@@ -55,9 +61,10 @@
 }
 .start:active { transform: scale(0.98); }
 
-@keyframes rise { from { opacity: 0; transform: scale(0.94); } }
+@keyframes segIn { from { opacity: 0; transform: scale(0.88); } }
+@keyframes glowIn { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .logo { animation: none; }
+  .tl, .tr, .l, .bl, .br { animation: glowIn 200ms ease both !important; animation-delay: 0ms !important; }
 }
 
 /* Secondary entry for presenting: load the demo rider instead of scanning real batteries. */
