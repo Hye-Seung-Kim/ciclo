@@ -42,7 +42,10 @@ export async function fetchTempF(lat: number, lon: number): Promise<number> {
 export function useWeather() {
   const { state, actions } = useCiclo();
   const ref = useRef({ state, actions });
-  ref.current = { state, actions };
+  // Latest state for the timers below; updated after render, not during it.
+  useEffect(() => {
+    ref.current = { state, actions };
+  });
   const allowed = state.settings.permissions.location;
   const borough = state.settings.borough.trim().toLowerCase();
 
