@@ -6,7 +6,8 @@
  *   full-pack hours     = BASE_HOURS × health × cold factor × drain factor
  * usable charge keeps a RESERVE so the rider is never planned down to 0%.
  * The numbers are tuned so the seeded demo matches the Figma "Today" screen
- * (A 92% → 3.5 h, C 100% → 4 h, B 41% → 0.5 h with the seeded health 91 / 96 / 74%; 8 h of a 10 h shift at 31°F).
+ * (A 92% → 3 h, C 100% → 3.5 h, B 41% → 0.5 h with the seeded health 91 / 96 / 74%; 7 h of a 10 h shift at 31°F,
+ * plan hours rounded down to the half hour so they never exceed the ride countdown).
  * A learned model (e.g. IBM Granite TTM on the rider's own ride log) would replace fullHours().
  */
 import type { Battery, CicloState, LogEntry, Session } from "../state/types";
@@ -51,6 +52,8 @@ export function drainPerMinute(b: Battery, tempF: number): number {
 }
 
 export const roundHalf = (h: number) => Math.round(h * 2) / 2;
+/** Down to the half hour: a plan never promises more riding than the live countdown will show. */
+export const floorHalf = (h: number) => Math.floor(h * 2 + 1e-9) / 2;
 
 export function usable(b: Battery) {
   return b.status === "ok" || b.status === "watch";
@@ -85,7 +88,7 @@ export function planShift(state: Pick<CicloState, "batteries" | "shift" | "weath
   const temp = state.weather.tempF;
   const total = shiftHours(state.shift);
   const packs = state.batteries.filter(usable);
-  const withHours = packs.map((b) => ({ battery: b, hours: roundHalf(hoursLeft(b, temp)) }));
+  const withHours = packs.map((b) => ({ battery: b, hours: floorHalf(hoursLeft(b, temp)) }));
   // Ride the pack with the most hours first, "watch" packs last; equal hours keep sticker order (A, B, C).
   withHours.sort((a, b) => {
     const wa = a.battery.status === "watch" ? 1 : 0;

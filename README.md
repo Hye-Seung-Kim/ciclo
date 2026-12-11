@@ -245,7 +245,7 @@ the screen; the AI steps are live, the rider's history in scenes 2–3 is simula
 | Scene | Button sets up | Opens |
 |---|---|---|
 | 1 · Register with one photo (watsonx vision) | Empty phone + demo mode: sample label photos to tap in the scan and charger steps (48 V UL 2849, 36 V UL 2271, 52 V with no safety mark) | Welcome |
-| 2 · Today's plan (energy model) | Demo rider A/B/C; optionally pins the deck's 31°F morning so the plan reads "charge B at lunch, 8 of 10 h" on any day | Today |
+| 2 · Today's plan (energy model) | Demo rider A/B/C; optionally pins the deck's 31°F morning so the plan reads "charge B at lunch, 7 of 10 h" on any day | Today |
 | 3 · B is fading (Granite TTM, Granite) | Demo rider + real Granite TTM forecasts (waits for them) | Battery B |
 
 `/demo/labels` shows fictional battery and charger labels large on a battery-case mockup (←/→ to switch, H hides

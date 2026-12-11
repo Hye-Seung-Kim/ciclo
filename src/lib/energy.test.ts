@@ -310,21 +310,21 @@ describe("planShift", () => {
   });
 
   it("returns short > 0 and adviceKind='short' when packs are well short of the shift", () => {
-    // A at 60% → 2.5 h, B at 40% → 1.5 h (after roundHalf), combined 4 h vs 10 h shift
+    // A at 60% → 2.5 h, B at 40% → 1.25 h → 1 h (rounded down to the half hour), combined 3.5 h vs 10 h shift
     const state = makeShiftState([
       makePack({ id: "A", level: 60 }),
       makePack({ id: "B", level: 40 }),
     ]);
     const plan = planShift(state);
-    assert.equal(plan.short, 6); // roundHalf(10 - 4) = 6
+    assert.equal(plan.short, 6.5); // 10 - 3.5
     assert.equal(plan.adviceKind, "short");
     assert.ok(plan.advice.includes("short"));
   });
 
   it("returns adviceKind='charge' when shift is covered with ≤3 h to spare after charging", () => {
     // A at 92%, B at 60% at 32°F
-    // A: (72/100)×(6.25×0.8) = 3.6 → roundHalf 3.5
-    // B: (40/100)×(6.25×0.8) = 2.0 → roundHalf 2.0, total 5.5 vs 7h shift → short 1.5
+    // A: (72/100)×(6.25×0.8) = 3.6 → 3.5 (down to the half hour)
+    // B: (40/100)×(6.25×0.8) = 2.0 → 2.0, total 5.5 vs 7h shift → short 1.5
     const state = {
       batteries: [makePack({ id: "A", level: 92 }), makePack({ id: "B", level: 60 })],
       shift: { start: "08:00", end: "15:00" },
@@ -335,14 +335,15 @@ describe("planShift", () => {
     assert.equal(plan.adviceKind, "charge");
   });
 
-  it("demo seed at 31°F matches the energy.ts header (A 3.5 h, C 4 h, B 0.5 h; 8 of 10 h)", () => {
+  it("demo seed at 31°F matches the energy.ts header (A 3 h, C 3.5 h, B 0.5 h; 7 of 10 h)", () => {
     const seed = createSeed();
     const plan = planShift({ ...seed, weather: { ...seed.weather, tempF: 31 } });
     const byId = Object.fromEntries(plan.items.map((x) => [x.battery.id, x.hours]));
-    assert.equal(byId["A"], 3.5);
-    assert.equal(byId["C"], 4);
+    assert.equal(byId["A"], 3);
+    assert.equal(byId["C"], 3.5);
     assert.equal(byId["B"], 0.5);
-    assert.equal(plan.covered, 8);
+    assert.equal(plan.covered, 7);
+    assert.equal(plan.short, 3);
     assert.equal(plan.advice, "Charge B at lunch to cover your shift");
   });
 
@@ -579,5 +580,15 @@ describe("rangePoint", () => {
   });
   it("scales a freezing-day reading back up to mild weather", () => {
     assert.equal(rangePoint(8, 40, 30), 25); // 20 mi per full charge at 0.8 cold factor → 25 mild
+  });
+});
+
+describe("plan hours never exceed the ride countdown", () => {
+  it("rounds each pack down to the half hour", () => {
+    const seed = createSeed();
+    for (const tempF of [20, 31, 42, 50, 70]) {
+      const plan = planShift({ ...seed, weather: { ...seed.weather, tempF } });
+      for (const it of plan.items) assert.ok(it.hours <= hoursLeft(it.battery, tempF) + 1e-9, `${it.battery.id} at ${tempF}°F`);
+    }
   });
 });
