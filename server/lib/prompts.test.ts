@@ -287,3 +287,40 @@ describe("systemPrompt — language instruction", () => {
     assert.ok(p.includes("English"), "fallback to English not found for unknown language code");
   });
 });
+
+// ── End to end: the real client context, as the server would render it ───────
+//
+// The tests above use a hand-built Ctx, which never holds personal data in the first place. This one starts from the
+// full demo rider (name, borough, weather place, log notes, charge places, retired packs), goes through the client's
+// buildContext() exactly as the app sends it, and checks the text the model would actually receive.
+
+import { buildContext } from "../../src/lib/askClient.ts";
+import { createSeed } from "../../src/state/seed.ts";
+
+describe("systemPrompt(buildContext(full demo rider)) — end to end", () => {
+  const seed = createSeed();
+  const state = {
+    ...seed,
+    settings: { ...seed.settings, name: "Ana R.", borough: "Brooklyn" },
+    weather: { ...seed.weather, place: "Bushwick", live: true },
+  };
+  const prompt = systemPrompt(buildContext(state) as Ctx);
+
+  for (const [what, text] of [
+    ["rider name", "Ana R."],
+    ["borough", "Brooklyn"],
+    ["weather place", "Bushwick"],
+    ["log note", "Left plugged in after full"],
+    ["retired pack name", "Old A"],
+    ["drop-off place", "SAFE Disposal"],
+  ] as const) {
+    it(`does not contain the ${what} ("${text}")`, () => {
+      assert.ok(!prompt.includes(text), `${what} reached the model prompt`);
+    });
+  }
+
+  it("still contains the battery facts and the safety rules", () => {
+    assert.match(prompt, /Battery A: \d+% charged now/);
+    assert.match(prompt, /911/);
+  });
+});
