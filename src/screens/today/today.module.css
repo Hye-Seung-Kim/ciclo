@@ -12,6 +12,8 @@
 .headerStack { display: flex; flex-direction: column; }
 .spacer { flex: 1 1 0; min-width: 0; }
 .orb { flex: none; width: 44px; height: 44px; }
+.orbLink { flex: none; display: block; border-radius: 50%; transition: transform var(--dur-press) var(--ease-out); }
+.orbLink:active { transform: scale(0.92); }
 .riding { display: flex; align-items: center; gap: 6px; }
 .liveDot { width: 8px; height: 8px; animation: pulse 1.6s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: 0.35; } }

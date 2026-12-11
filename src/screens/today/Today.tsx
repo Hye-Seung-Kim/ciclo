@@ -33,6 +33,15 @@ export function TodayView() {
   return <Plan />;
 }
 
+/** The orb is Ask's symbol: tapping it opens Ask. */
+function AskOrb({ solid = false }: { solid?: boolean }) {
+  return (
+    <Link to="/ask" className={s.orbLink} aria-label="Ask Ciclo about your batteries">
+      <Orb solid={solid} className={s.orb} />
+    </Link>
+  );
+}
+
 function DateHeader({ orb = "ciclo-orb" }: { orb?: string }) {
   const now = useNow(60_000);
   return (
@@ -42,7 +51,7 @@ function DateHeader({ orb = "ciclo-orb" }: { orb?: string }) {
         <h1 className="t-large">Today</h1>
       </div>
       <span className={s.spacer} />
-      <Orb solid={orb === "today-orb-learning"} className={s.orb} />
+      <AskOrb solid={orb === "today-orb-learning"} />
     </header>
   );
 }
@@ -314,7 +323,7 @@ function Riding() {
           <h1 className="t-large">Today</h1>
         </div>
         <span className={s.spacer} />
-        <Orb className={s.orb} />
+        <AskOrb />
       </header>
       <nav className={s.viewToggle} aria-label="View">
         <span className={s.viewOn} aria-current="page">
