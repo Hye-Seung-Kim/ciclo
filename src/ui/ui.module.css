@@ -179,6 +179,21 @@ button.row:active { background-color: var(--color-fill-soft); }
 .rowChev { flex: none; width: 18px; height: 18px; }
 .divider { height: 1px; width: 100%; background: var(--color-line); flex: none; }
 
+/* ---------- Orb ---------- */
+/* Each blob drifts on its own slow path (different lengths, so the pattern never visibly repeats) and the whole
+   group swirls once every 24 s: a soft liquid gradient. Constant ambient motion, so linear / ease-in-out. */
+.orb { display: block; flex: none; }
+.orbSwirl { transform-box: view-box; transform-origin: 22px 22px; animation: orbSwirl 24s linear infinite; }
+.orbB1 { animation: orbD1 7s ease-in-out infinite alternate; }
+.orbB2 { animation: orbD2 9s ease-in-out infinite alternate; }
+.orbB3 { animation: orbD3 8s ease-in-out infinite alternate; }
+.orbB4 { animation: orbD4 6s ease-in-out infinite alternate; }
+@keyframes orbSwirl { to { transform: rotate(360deg); } }
+@keyframes orbD1 { to { transform: translate(-6px, 6px); } }
+@keyframes orbD2 { to { transform: translate(-7px, -5px); } }
+@keyframes orbD3 { to { transform: translate(7px, -6px); } }
+@keyframes orbD4 { to { transform: translate(5px, 4px); } }
+
 /* ---------- Sheet ---------- */
 .dim {
   position: absolute; inset: 0; z-index: 50;

@@ -1,7 +1,7 @@
 /** /today: H0 first days, H1 plan, H2 riding (card), H3 charging — picked from state. */
 import { useEffect } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { BatteryBadge, Button, Icon, LevelBar, Screen, TextButton } from "../../ui";
+import { BatteryBadge, Button, Icon, LevelBar, Orb, Screen, TextButton } from "../../ui";
 import { cx } from "../../ui/cx";
 import { useCiclo, useNow } from "../../state/hooks";
 import { fmtHours, milesPerFullCharge, minutesToFull, usable } from "../../lib/energy";
@@ -42,7 +42,7 @@ function DateHeader({ orb = "ciclo-orb" }: { orb?: string }) {
         <h1 className="t-large">Today</h1>
       </div>
       <span className={s.spacer} />
-      <img src={`/icons/${orb}.svg`} width={44} height={44} className={s.orb} alt="" />
+      <Orb solid={orb === "today-orb-learning"} className={s.orb} />
     </header>
   );
 }
@@ -314,7 +314,7 @@ function Riding() {
           <h1 className="t-large">Today</h1>
         </div>
         <span className={s.spacer} />
-        <img src="/icons/ciclo-orb.svg" width={44} height={44} className={s.orb} alt="" />
+        <Orb className={s.orb} />
       </header>
       <nav className={s.viewToggle} aria-label="View">
         <span className={s.viewOn} aria-current="page">

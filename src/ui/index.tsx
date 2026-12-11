@@ -2,13 +2,48 @@
  * Shared Ciclo UI. Screens compose these; flow-specific pieces live next to each screen.
  * Icons are the Figma SVG exports in /public/icons (use <Icon name="…" />).
  */
-import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useNow } from "../state/hooks";
 import s from "./ui.module.css";
 import { overlayOnScreen, prefersReducedMotion, SHEET_EXIT_MS, useOverlayMark } from "./motion";
 import { cx } from "./cx";
 
+
+/**
+ * The Ciclo orb (Figma "Ciclo orb": four blurred colour blobs on a white disc), drawn inline so the blobs can drift
+ * slowly on their own paths: the gradient moves like liquid. `solid` is the fully opaque variant (first days).
+ */
+export function Orb({ size = 44, solid = false, className }: { size?: number; solid?: boolean; className?: string }) {
+  const id = useId().replace(/[^a-zA-Z0-9]/g, "");
+  const o = solid ? 1 : 0.9;
+  return (
+    <svg className={cx(s.orb, className)} width={size} height={size} viewBox="0 0 44 44" aria-hidden="true">
+      <defs>
+        <clipPath id={`oc${id}`}>
+          <circle cx="22" cy="22" r="22" />
+        </clipPath>
+        <filter id={`ob${id}`} x="-60%" y="-60%" width="220%" height="220%">
+          <feGaussianBlur stdDeviation="3.52" />
+        </filter>
+        <filter id={`ow${id}`} x="-60%" y="-60%" width="220%" height="220%">
+          <feGaussianBlur stdDeviation="2.64" />
+        </filter>
+      </defs>
+      <g clipPath={`url(#oc${id})`}>
+        <rect width="44" height="44" fill="#fff" />
+        <g className={s.orbSwirl}>
+          <g filter={`url(#ob${id})`}>
+            <circle className={s.orbB1} cx="24.2" cy="4.4" r="17.6" fill="#8CA2FF" fillOpacity={o} />
+            <circle className={s.orbB2} cx="39.6" cy="22" r="17.6" fill="#2E5BFF" fillOpacity={o} />
+            <circle className={s.orbB3} cx="7.7" cy="34.1" r="18.7" fill="#BCC8FF" fillOpacity={solid ? 1 : 0.95} />
+          </g>
+          <circle className={s.orbB4} cx="19.58" cy="20.9" r="9.9" fill="#fff" fillOpacity="0.8" filter={`url(#ow${id})`} />
+        </g>
+      </g>
+    </svg>
+  );
+}
 
 export function Icon({ name, size = 20, className, alt = "" }: { name: string; size?: number; className?: string; alt?: string }) {
   return <img src={`/icons/${name}.svg`} width={size} height={size} className={className} alt={alt} aria-hidden={alt ? undefined : true} />;
