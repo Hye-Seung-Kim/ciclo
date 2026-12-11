@@ -20,6 +20,7 @@ a browser crawl of 26 screens, and live watsonx calls).
 | 2 | Split `server/index.ts` into modules without changing behaviour | `server/index.ts`, `server/lib/*` | One 480-line file became an 80-line entry plus 9 modules (watsonx, claude, prompts, emergency, ask, insight, scan, recall, router) | All of it. We ran the old and new server side by side: identical responses on every route; live watsonx Ask, insight and label scan work | `801cdbf` |
 | 3 | Safety and privacy review: no location or name reaches a model, emergency words never reach a model, input limits, fallbacks | `src/lib/askClient.ts`, `server/lib/*` | _(fill in Bob's findings table)_ | _(fill in)_ | — |
 | 4 | Clear the React fast-refresh lint warnings | `src/state/hooks.ts`, `src/state/context.ts`, `src/ui/cx.ts`, imports across `src/` | Moved `useCiclo`, `useNow`, the context and `cx` into their own files; screens only changed import paths | All of it; lint has 0 warnings | `598d024` |
+| 5 | Emergency detection: tests in every app language, then fix | `src/lib/emergency.ts` (new, shared), `server/lib/emergency.ts`, `src/lib/askClient.ts`, `server/lib/emergency.test.ts` | Found that the app and server had two different word lists, only English and Korean were covered, and everyday Korean (불량, 불편) or "I got fired" showed the 911 screen. Moved to one shared list covering en, ko, es, zh, bn, fr, ar, kept "fail safe" (doubtful cases still show the emergency steps), added tests | All of it; `npm test` passes 173/173 | `beaec46` |
 
 ## Evidence
 
