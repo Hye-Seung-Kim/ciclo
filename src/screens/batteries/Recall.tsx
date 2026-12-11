@@ -1,6 +1,6 @@
 /** B8 Recall notice (Figma 3136:781). Uses the battery's stored recall, or the demo notice from the design. */
 import { useNavigate } from "react-router-dom";
-import { useCiclo } from "../../state/store";
+import { useCiclo } from "../../state/hooks";
 import { fmtMade } from "../../lib/format";
 import { Screen } from "../../ui";
 import { useRouteBattery, demoRecall, OFFICIAL_RECALLS_URL } from "./logic";

@@ -1,8 +1,9 @@
 /** Today sheets, each rendered over the real Today screen: H4 charge, H7 shift, H8 swap, H9 bump, H11 location off, H13 cold. */
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { BatteryBadge, Button, Icon, Segmented, Sheet, TextButton, cx } from "../../ui";
-import { useCiclo, useNow } from "../../state/store";
+import { BatteryBadge, Button, Icon, Segmented, Sheet, TextButton } from "../../ui";
+import { cx } from "../../ui/cx";
+import { useCiclo, useNow } from "../../state/hooks";
 import { fmtHours, hoursLeft, minutesToFull, planShift, shiftHours, usable } from "../../lib/energy";
 import { fmtTime } from "../../lib/format";
 import type { Place } from "../../state/types";

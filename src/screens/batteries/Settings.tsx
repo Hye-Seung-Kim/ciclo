@@ -1,7 +1,7 @@
 /** B10 Battery settings (Figma 3136:884). */
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useCiclo } from "../../state/store";
+import { useCiclo } from "../../state/hooks";
 import type { CicloState } from "../../state/types";
 import { BatteryBadge, Button, Dialog, Screen } from "../../ui";
 import { activePacks, useRouteBattery, listWords, displayName, demoRecall } from "./logic";

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { checkRecall, type RecallResult } from "../../lib/api";
 import { Navigate } from "react-router-dom";
 import { Button, Sheet, TextButton } from "../../ui";
-import { useCiclo } from "../../state/store";
+import { useCiclo } from "../../state/hooks";
 import { P, hasMark, markLabel, nextLetter, useFlow } from "./flow";
 import { Surface } from "./parts";
 import o from "./onboarding.module.css";

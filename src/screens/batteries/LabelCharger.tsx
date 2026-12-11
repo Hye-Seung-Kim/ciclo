@@ -1,9 +1,10 @@
 /** B7 Label and charger (Figma 3124:769). */
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useCiclo } from "../../state/store";
+import { useCiclo } from "../../state/hooks";
 import type { Battery } from "../../state/types";
-import { Screen, cx } from "../../ui";
+import { Screen } from "../../ui";
+import { cx } from "../../ui/cx";
 import { useRouteBattery, monthYear, monthDay, chargerFits } from "./logic";
 import { Missing } from "./shared";
 import s from "./batteries.module.css";

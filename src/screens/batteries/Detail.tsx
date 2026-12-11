@@ -1,10 +1,11 @@
 /** B2 Battery detail (Figma 3070:242). Also the screen behind the B9 and B14 sheets. */
 import type { ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useCiclo, useNow } from "../../state/store";
+import { useCiclo, useNow } from "../../state/hooks";
 import type { Battery } from "../../state/types";
 import { coldFactor, minutesLostPerDay } from "../../lib/energy";
-import { BatteryBadge, Screen, cx } from "../../ui";
+import { BatteryBadge, Screen } from "../../ui";
+import { cx } from "../../ui/cx";
 import HealthChart from "./HealthChart";
 import { useRouteBattery, displayName, monthYear, healthPerMonth, milesAt, monthTemp, forecastDates } from "./logic";
 import { StatusTag, Fades, Missing } from "./shared";

@@ -1,10 +1,11 @@
 /** B13 Compare batteries (Figma 3152:1088). */
 import { Fragment } from "react";
 import { useNavigate } from "react-router-dom";
-import { useCiclo } from "../../state/store";
+import { useCiclo } from "../../state/hooks";
 import type { Battery } from "../../state/types";
 import { milesPerFullCharge, minutesLostPerDay, replaceAround } from "../../lib/energy";
-import { BatteryBadge, Screen, cx } from "../../ui";
+import { BatteryBadge, Screen } from "../../ui";
+import { cx } from "../../ui/cx";
 import { activePacks, monthYY } from "./logic";
 import s from "./batteries.module.css";
 

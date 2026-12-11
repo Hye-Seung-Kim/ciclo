@@ -1,6 +1,7 @@
 import { useNavigate } from "react-router-dom";
-import { BatteryBadge, Screen, cx } from "../../ui";
-import { useCiclo, useNow } from "../../state/store";
+import { BatteryBadge, Screen } from "../../ui";
+import { cx } from "../../ui/cx";
+import { useCiclo, useNow } from "../../state/hooks";
 import { CalendarHeader } from "./parts";
 import { dayKey, marksByDay, monthDay, monthShort, replaceWindow, watchBattery } from "./data";
 import s from "./calendar.module.css";

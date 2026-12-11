@@ -1,6 +1,6 @@
 import { Link, useLocation } from "react-router-dom";
-import { cx } from "../../ui";
-import { useCiclo, useNow } from "../../state/store";
+import { cx } from "../../ui/cx";
+import { useCiclo, useNow } from "../../state/hooks";
 import { bannerText, monthLong, monthShort, overnightThisMonth } from "./data";
 import { useInsight } from "../../lib/api";
 import s from "./calendar.module.css";

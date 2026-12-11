@@ -1,8 +1,9 @@
 /** N3 Notifications: Today / Earlier, unread dots, tap to open. Everything is marked read on open. */
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Screen, TopBar, cx } from "../../ui";
-import { useCiclo } from "../../state/store";
+import { Screen, TopBar } from "../../ui";
+import { cx } from "../../ui/cx";
+import { useCiclo } from "../../state/hooks";
 import type { CicloState } from "../../state/types";
 import { fmtTime } from "../../lib/format";
 import s from "./Me.module.css";

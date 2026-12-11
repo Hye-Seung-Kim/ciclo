@@ -5,7 +5,7 @@
  * is needed to keep counting with the screen locked. Rides without enough fixes fall back to time × average pace.
  */
 import { useEffect } from "react";
-import { useCiclo } from "../state/store";
+import { useCiclo } from "../state/hooks";
 
 const KEY = "ciclo:ride-gps";
 type Saved = { startedAt: string; metres: number; fixes: number };

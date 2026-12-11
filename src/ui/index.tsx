@@ -4,11 +4,11 @@
  */
 import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { useNow } from "../state/store";
+import { useNow } from "../state/hooks";
 import s from "./ui.module.css";
 import { overlayOnScreen, prefersReducedMotion, SHEET_EXIT_MS, useOverlayMark } from "./motion";
+import { cx } from "./cx";
 
-export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
 export function Icon({ name, size = 20, className, alt = "" }: { name: string; size?: number; className?: string; alt?: string }) {
   return <img src={`/icons/${name}.svg`} width={size} height={size} className={className} alt={alt} aria-hidden={alt ? undefined : true} />;

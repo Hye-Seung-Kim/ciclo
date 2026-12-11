@@ -1,6 +1,6 @@
 import { useState, type KeyboardEvent, type ReactNode } from "react";
 import { Button, Sheet, TextButton } from "../../ui";
-import { useCiclo } from "../../state/store";
+import { useCiclo } from "../../state/hooks";
 import type { Battery, SafetyMark } from "../../state/types";
 import { fmtMade } from "../../lib/format";
 import { P, markLabel, useFlow } from "./flow";

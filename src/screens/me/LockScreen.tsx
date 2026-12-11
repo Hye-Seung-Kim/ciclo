@@ -4,7 +4,7 @@
  */
 import { Link } from "react-router-dom";
 import { StatusBar } from "../../ui";
-import { useCiclo, useNow } from "../../state/store";
+import { useCiclo, useNow } from "../../state/hooks";
 import type { CicloState } from "../../state/types";
 import { liveLevel, milesLeft, minutesLeft, minutesToFull, usable } from "../../lib/energy";
 import { fmtDistance, fmtDuration, fmtTime } from "../../lib/format";

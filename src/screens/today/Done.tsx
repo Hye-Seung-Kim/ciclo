@@ -1,7 +1,8 @@
 /** H12 Shift done — today's rides, swaps and per-battery levels from the log. */
 import { useNavigate } from "react-router-dom";
-import { BatteryBadge, Button, Icon, Screen, cx } from "../../ui";
-import { useCiclo, useNow } from "../../state/store";
+import { BatteryBadge, Button, Icon, Screen } from "../../ui";
+import { cx } from "../../ui/cx";
+import { useCiclo, useNow } from "../../state/hooks";
 import { fmtDay, fmtTime } from "../../lib/format";
 import { hhmm, todaySummary, tomorrowAdvice } from "./todayLib";
 import { useInsight } from "../../lib/api";

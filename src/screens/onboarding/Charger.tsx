@@ -2,7 +2,7 @@ import { useRef, useState, type ChangeEvent } from "react";
 import { scanCharger } from "../../lib/api";
 import { fileToDataUrl } from "../../lib/image";
 import { Button, Sheet, TextButton } from "../../ui";
-import { useCiclo } from "../../state/store";
+import { useCiclo } from "../../state/hooks";
 import { P, chargerMatches, chargerVoltsFor, hasMark, useFlow } from "./flow";
 import { Steps, Who } from "./parts";
 import o from "./onboarding.module.css";

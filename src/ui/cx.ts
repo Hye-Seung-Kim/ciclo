@@ -1,0 +1,2 @@
+/** Conditional class-name helper. */
+export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");

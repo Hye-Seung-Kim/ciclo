@@ -1,6 +1,6 @@
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { Button, Screen, TopBar } from "../../ui";
-import { useCiclo } from "../../state/store";
+import { useCiclo } from "../../state/hooks";
 import s from "./calendar.module.css";
 
 /** C3 How to replace B */

@@ -1,5 +1,5 @@
 /** Live numbers for the pack being ridden (H2 card, H5 map). */
-import { useCiclo, useNow } from "../../state/store";
+import { useCiclo, useNow } from "../../state/hooks";
 import { milesLeft, minutesLeft } from "../../lib/energy";
 import { liveBatteries, livePlan, nextPack } from "./todayLib";
 

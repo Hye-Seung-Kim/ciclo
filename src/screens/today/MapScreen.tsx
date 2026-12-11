@@ -7,8 +7,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import type { GeoJSONSource, Map as MlMap, Marker } from "maplibre-gl";
-import { BatteryBadge, Screen, cx } from "../../ui";
-import { useCiclo } from "../../state/store";
+import { BatteryBadge, Screen } from "../../ui";
+import { cx } from "../../ui/cx";
+import { useCiclo } from "../../state/hooks";
 import { fmtDuration, fmtTime } from "../../lib/format";
 import { useRide } from "./useRide";
 import s from "./today.module.css";

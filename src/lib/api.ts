@@ -6,7 +6,7 @@
  */
 import { useEffect } from "react";
 import type { AiSource, CicloState } from "../state/types";
-import { useCiclo } from "../state/store";
+import { useCiclo } from "../state/hooks";
 import { buildContext } from "./askClient";
 
 const base = () => (import.meta.env.VITE_API_BASE as string | undefined) ?? "";

@@ -1,6 +1,7 @@
 /** H6 Your riding pattern — computed from the ride/charge log. Distance and time only. */
-import { BatteryBadge, Screen, TopBar, cx } from "../../ui";
-import { useCiclo, useNow } from "../../state/store";
+import { BatteryBadge, Screen, TopBar } from "../../ui";
+import { cx } from "../../ui/cx";
+import { useCiclo, useNow } from "../../state/hooks";
 import { milesPerFullCharge, usable } from "../../lib/energy";
 import { HIST_FROM, describePeaks, hourHistogram, peakGroups, weekStats } from "./todayLib";
 import type { Battery } from "../../state/types";

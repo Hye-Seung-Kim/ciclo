@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Button, Sheet, TextButton, Toggle } from "../../ui";
-import { useCiclo } from "../../state/store";
+import { useCiclo } from "../../state/hooks";
 import { P, useFlow } from "./flow";
 import { Surface } from "./parts";
 import o from "./onboarding.module.css";

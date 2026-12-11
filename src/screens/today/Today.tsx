@@ -1,8 +1,9 @@
 /** /today: H0 first days, H1 plan, H2 riding (card), H3 charging — picked from state. */
 import { useEffect } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { BatteryBadge, Button, Icon, LevelBar, Screen, TextButton, cx } from "../../ui";
-import { useCiclo, useNow } from "../../state/store";
+import { BatteryBadge, Button, Icon, LevelBar, Screen, TextButton } from "../../ui";
+import { cx } from "../../ui/cx";
+import { useCiclo, useNow } from "../../state/hooks";
 import { fmtHours, milesPerFullCharge, minutesToFull, usable } from "../../lib/energy";
 import { fmtDay, fmtDuration, fmtHourShort, fmtTime, ordinal } from "../../lib/format";
 import {

@@ -4,7 +4,7 @@
  * otherwise their borough, otherwise New York City. Precise coordinates never leave the phone.
  */
 import { useEffect, useRef } from "react";
-import { useCiclo } from "../state/store";
+import { useCiclo } from "../state/hooks";
 
 const BOROUGHS: Record<string, [number, number]> = {
   manhattan: [40.78, -73.97],

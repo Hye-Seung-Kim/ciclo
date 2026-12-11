@@ -1,8 +1,9 @@
 /** M1 Me (and M2 Delete history, rendered as a dialog over M1 at /me/delete). */
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Button, Dialog, Screen, Sheet, TextButton, Toggle, cx } from "../../ui";
-import { useCiclo } from "../../state/store";
+import { Button, Dialog, Screen, Sheet, TextButton, Toggle } from "../../ui";
+import { cx } from "../../ui/cx";
+import { useCiclo } from "../../state/hooks";
 import type { Settings } from "../../state/types";
 import { languageName } from "./languages";
 import s from "./Me.module.css";

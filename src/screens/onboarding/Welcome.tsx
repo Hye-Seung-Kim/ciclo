@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { Screen } from "../../ui";
-import { useCiclo } from "../../state/store";
+import { useCiclo } from "../../state/hooks";
 import { P } from "./flow";
 import s from "./Welcome.module.css";
 

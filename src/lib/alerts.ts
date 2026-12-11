@@ -4,7 +4,7 @@
  * center when the rider allowed notifications. (In the native shell these become local notifications.)
  */
 import { useEffect, useRef } from "react";
-import { useCiclo, useNow } from "../state/store";
+import { useCiclo, useNow } from "../state/hooks";
 import { liveLevel, minutesLeft } from "./energy";
 
 function systemNotify(title: string, body: string, to?: string) {

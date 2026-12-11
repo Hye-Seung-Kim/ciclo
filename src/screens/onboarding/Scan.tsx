@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import { Outlet, useLocation } from "react-router-dom";
-import { Screen, cx } from "../../ui";
-import { useCiclo } from "../../state/store";
+import { Screen } from "../../ui";
+import { cx } from "../../ui/cx";
+import { useCiclo } from "../../state/hooks";
 import { P, useEnsureDraft, useFlow } from "./flow";
 import { scanLabel, setScanFailure, toDraft } from "../../lib/scanClient";
 import s from "./Scan.module.css";

@@ -1,8 +1,9 @@
 /** H10 Full · unplug now. Reached when a charging pack hits 100% (or from the lock-screen live activity). */
 import { useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
-import { BatteryBadge, Button, Screen, cx } from "../../ui";
-import { useCiclo, useNow } from "../../state/store";
+import { BatteryBadge, Button, Screen } from "../../ui";
+import { cx } from "../../ui/cx";
+import { useCiclo, useNow } from "../../state/hooks";
 import { CHARGE_PCT_PER_HOUR } from "../../lib/energy";
 import { fmtDuration, fmtTime } from "../../lib/format";
 import { fullPrompt, scheduleReminder } from "./todayLib";

@@ -6,7 +6,7 @@
 import { useCallback, useEffect } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import type { Battery, SafetyMark } from "../../state/types";
-import { useCiclo } from "../../state/store";
+import { useCiclo } from "../../state/hooks";
 
 export const P = {
   welcome: "/welcome",

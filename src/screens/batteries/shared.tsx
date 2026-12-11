@@ -1,7 +1,7 @@
 /** Components shared by the Batteries flow (B1–B14). */
 import { Navigate } from "react-router-dom";
 import type { Battery } from "../../state/types";
-import { cx } from "../../ui";
+import { cx } from "../../ui/cx";
 import s from "./batteries.module.css";
 
 /** Rendered when the :id param does not match a current battery. */

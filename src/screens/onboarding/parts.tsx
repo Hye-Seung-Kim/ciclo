@@ -1,4 +1,5 @@
-import { BatteryBadge, Screen, cx } from "../../ui";
+import { BatteryBadge, Screen } from "../../ui";
+import { cx } from "../../ui/cx";
 import o from "./onboarding.module.css";
 
 /** Four-step progress dashes at the top of the scan sheets (O4 = 2, O5 = 3, O6 = 4). */

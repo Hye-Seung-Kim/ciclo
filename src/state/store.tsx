@@ -2,7 +2,8 @@
  * Ciclo app state: one reducer, persisted to localStorage (device-only — "rides are never saved" off the phone).
  * Screens read state with useCiclo() and change it only through the actions below.
  */
-import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useReducer, type ReactNode } from "react";
+import { CicloContext } from "./context";
 import type { AiSource, AskMessage, Battery, CicloState, LogEntry, Place, Settings, Shift } from "./types";
 import { createEmpty, createSeed } from "./seed";
 import { liveLevel } from "../lib/energy";
@@ -207,8 +208,7 @@ function useActions(state: CicloState, dispatch: (a: Action) => void) {
   }, [state, dispatch]);
 }
 
-type Ctx = { state: CicloState; actions: ReturnType<typeof useActions> };
-const CicloContext = createContext<Ctx | null>(null);
+export type Ctx = { state: CicloState; actions: ReturnType<typeof useActions> };
 
 export function CicloProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, undefined, load);
@@ -224,13 +224,6 @@ export function CicloProvider({ children }: { children: ReactNode }) {
   return <CicloContext.Provider value={value}>{children}</CicloContext.Provider>;
 }
 
-export function useCiclo(): Ctx {
-  const ctx = useContext(CicloContext);
-  if (!ctx) throw new Error("useCiclo outside CicloProvider");
-  return ctx;
-}
-
-/** Re-render every `ms` while mounted (live ride / charge timers). */
 /** Savings plan (C2) lives under its own key; demo / start over set or clear it. */
 function setSavings(v: { saved: number; goal: number; reminder: boolean } | null) {
   try {
@@ -241,12 +234,3 @@ function setSavings(v: { saved: number; goal: number; reminder: boolean } | null
   }
 }
 
-export function useNow(ms = 1000): number {
-  const [now, setNow] = useState(() => Date.now());
-  const tick = useCallback(() => setNow(Date.now()), []);
-  useEffect(() => {
-    const t = setInterval(tick, ms);
-    return () => clearInterval(t);
-  }, [ms, tick]);
-  return now;
-}

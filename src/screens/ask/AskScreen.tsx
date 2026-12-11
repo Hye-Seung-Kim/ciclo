@@ -4,8 +4,9 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { Screen, cx } from "../../ui";
-import { useCiclo } from "../../state/store";
+import { Screen } from "../../ui";
+import { cx } from "../../ui/cx";
+import { useCiclo } from "../../state/hooks";
 import type { AskMessage, CicloState } from "../../state/types";
 import { ask, isEmergency } from "../../lib/askClient";
 import { fmtTime, relativeDay } from "../../lib/format";

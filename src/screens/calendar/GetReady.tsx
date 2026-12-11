@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import { Button, Screen, Toggle, TopBar } from "../../ui";
-import { useCiclo, useNow } from "../../state/store";
+import { useCiclo, useNow } from "../../state/hooks";
 import { minutesLostPerDay, replaceAround } from "../../lib/energy";
 import { DOLLARS_PER_MIN, loadSavings, replaceWindow, storeSavings, watchBattery, type Savings } from "./data";
 import s from "./calendar.module.css";

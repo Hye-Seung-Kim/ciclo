@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { BrowserRouter, Navigate, useRoutes } from "react-router-dom";
-import { CicloProvider, useCiclo } from "./state/store";
+import { CicloProvider } from "./state/store";
+import { useCiclo } from "./state/hooks";
 import { useAlerts } from "./lib/alerts";
 import { useWeather } from "./lib/weather";
 import { useRideTracking } from "./lib/rideTracker";

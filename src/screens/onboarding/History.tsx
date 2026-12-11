@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Button, Segmented, Sheet, TextButton, cx } from "../../ui";
-import { useCiclo } from "../../state/store";
+import { Button, Segmented, Sheet, TextButton } from "../../ui";
+import { cx } from "../../ui/cx";
+import { useCiclo } from "../../state/hooks";
 import { P, useFlow } from "./flow";
 import { Steps, Who } from "./parts";
 import o from "./onboarding.module.css";
