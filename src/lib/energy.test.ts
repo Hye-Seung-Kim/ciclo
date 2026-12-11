@@ -2,25 +2,11 @@
  * Unit tests for src/lib/energy.ts
  * Run with: node --test src/lib/*.test.ts
  *
- * Tests document the CURRENT behaviour, including known bugs noted below.
- *
- * Known bugs (do NOT fix here — see summary at end of file):
- *
- * BUG-1  planShift sort is wrong
- *        The JSDoc says "fullest-first (most hours first)" but the sort key is
- *        battery.id (alphabetical) within the non-watch group, not hours.
- *        A pack with id "A" at 10% is scheduled before id "B" at 90%.
- *
- * BUG-2  planShift with no usable packs returns misleading advice
- *        When every pack is stopped/recalled/retired, items=[], short=shiftHours,
- *        but advice stays "Your batteries cover the whole shift" and
- *        adviceKind stays "ok" because the short>0 branch requires a truthy
- *        `emptiest`, which is undefined when items is empty.
- *
- * BUG-3  File-header comment for the demo is wrong
- *        The comment says "B 41% → 0.5 h … 8 h of a 10 h shift covered at 31°F"
- *        but the actual computation gives B 41% at ≤32°F → 1.0 h and total 8.5 h.
- *        (This is a doc bug, not a logic bug, but it is confusing.)
+ * Written with IBM Bob. Bob's review flagged three issues; status:
+ *   BUG-1  planShift ordered packs by letter, not by hours as documented → fixed in energy.ts
+ *   BUG-2  planShift said "covers the whole shift" with no usable packs → fixed in energy.ts
+ *   BUG-3  "demo comment is wrong" → not a bug: the comment uses the seeded health values (91/96/74%);
+ *          the test below now uses the real demo seed and matches it
  */
 
 import { describe, it } from "node:test";
@@ -43,6 +29,7 @@ import {
 } from "./energy.ts";
 
 import type { Battery, LogEntry } from "../state/types.ts";
+import { createSeed } from "../state/seed.ts";
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -272,14 +259,14 @@ describe("planShift", () => {
     assert.equal(plan.shiftHours, 10);
   });
 
-  // BUG-2: when items=[],  advice/adviceKind are wrong — test current (buggy) behaviour
-  it("BUG-2: returns adviceKind='ok' even when no packs are usable (misleading advice)", () => {
+  // BUG-2 (fixed): with no usable packs the advice must not say the shift is covered.
+  it("says no battery is ready when no packs are usable", () => {
     const state = makeShiftState([makePack({ id: "A", status: "stopped" })]);
     const plan = planShift(state);
-    // Document the bug: short=10 but adviceKind is 'ok'
     assert.equal(plan.short, 10);
-    assert.equal(plan.adviceKind, "ok");
-    assert.equal(plan.advice, "Your batteries cover the whole shift");
+    assert.equal(plan.adviceKind, "short");
+    assert.equal(plan.advice, "No battery ready to ride. Add one or check your packs");
+    assert.equal(plan.focusId, undefined);
   });
 
   it("includes all 'watch' status packs in the plan", () => {
@@ -348,36 +335,32 @@ describe("planShift", () => {
     assert.equal(plan.adviceKind, "charge");
   });
 
-  it("very cold day (32°F): matches the demo pack values from the codebase comment", () => {
-    // Actual computed values: A 92%→3.5h, C 100%→4h, B 41%→1h, covered=8.5h
-    // (The file comment says 0.5h / 8h, which is a doc bug — BUG-3)
-    const state = makeShiftState(
-      [
-        makePack({ id: "A", level: 92 }),
-        makePack({ id: "C", level: 100 }),
-        makePack({ id: "B", level: 41 }),
-      ],
-      10,
-      32,
-    );
-    const plan = planShift(state);
+  it("demo seed at 31°F matches the energy.ts header (A 3.5 h, C 4 h, B 0.5 h; 8 of 10 h)", () => {
+    const seed = createSeed();
+    const plan = planShift({ ...seed, weather: { ...seed.weather, tempF: 31 } });
     const byId = Object.fromEntries(plan.items.map((x) => [x.battery.id, x.hours]));
     assert.equal(byId["A"], 3.5);
     assert.equal(byId["C"], 4);
-    assert.equal(byId["B"], 1); // BUG-3: comment says 0.5, actual is 1.0
-    assert.equal(plan.covered, 8.5); // BUG-3: comment says 8, actual is 8.5
+    assert.equal(byId["B"], 0.5);
+    assert.equal(plan.covered, 8);
+    assert.equal(plan.advice, "Charge B at lunch to cover your shift");
   });
 
-  // BUG-1: sort order test — documents the alphabetical-not-hours bug
-  it("BUG-1: sorts ok-packs by battery.id (alphabetical), not by hours descending", () => {
-    // B has far more hours than A, but A appears first (alphabetical sort)
+  // BUG-1 (fixed): most hours first, as documented.
+  it("rides the pack with the most hours first", () => {
     const state = makeShiftState([
-      makePack({ id: "B", level: 90 }), // more hours
       makePack({ id: "A", level: 10 }), // fewer hours
+      makePack({ id: "B", level: 90 }), // more hours
     ]);
     const plan = planShift(state);
-    assert.equal(plan.items[0].battery.id, "A"); // BUG-1: should be B by hours
-    assert.equal(plan.items[1].battery.id, "B");
+    assert.equal(plan.items[0].battery.id, "B");
+    assert.equal(plan.items[1].battery.id, "A");
+  });
+
+  it("keeps sticker order (A, B…) when hours are equal", () => {
+    const state = makeShiftState([makePack({ id: "B", level: 80 }), makePack({ id: "A", level: 80 })]);
+    const plan = planShift(state);
+    assert.deepEqual(plan.items.map((x) => x.battery.id), ["A", "B"]);
   });
 
   it("places watch packs after ok packs regardless of hours", () => {

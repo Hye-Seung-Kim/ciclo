@@ -192,7 +192,7 @@ npx cap sync && npx cap open ios
 
 ## Testing
 
-- `npm test`: 58 unit tests for the energy model (`src/lib/energy.test.ts`, Node's built-in test runner): pack-size
+- `npm test`: 59 unit tests for the energy model (`src/lib/energy.test.ts`, Node's built-in test runner): pack-size
   scaling, health, cold factor, the 20% reserve, shift plans (no packs, all packs "watch", 0-hour shift, very cold day),
   time to full, replace-around month, weekly charge counts. Written with IBM Bob.
 - `npm run typecheck` and `npm run lint` (oxlint) pass with 0 warnings.

@@ -6,7 +6,7 @@
  *   full-pack hours     = BASE_HOURS × health × cold factor × drain factor
  * usable charge keeps a RESERVE so the rider is never planned down to 0%.
  * The numbers are tuned so the seeded demo matches the Figma "Today" screen
- * (A 92% → 3.5 h, C 100% → 4 h, B 41% → 0.5 h; 8 h of a 10 h shift covered at 31°F).
+ * (A 92% → 3.5 h, C 100% → 4 h, B 41% → 0.5 h with the seeded health 91 / 96 / 74%; 8 h of a 10 h shift at 31°F).
  * A learned model (e.g. IBM Granite TTM on the rider's own ride log) would replace fullHours().
  */
 import type { Battery, CicloState, LogEntry, Session } from "../state/types";
@@ -86,12 +86,12 @@ export function planShift(state: Pick<CicloState, "batteries" | "shift" | "weath
   const total = shiftHours(state.shift);
   const packs = state.batteries.filter(usable);
   const withHours = packs.map((b) => ({ battery: b, hours: roundHalf(hoursLeft(b, temp)) }));
-  // Ride the pack with the most charge that is not the "watch" pack first; weakest pack last.
+  // Ride the pack with the most hours first, "watch" packs last; equal hours keep sticker order (A, B, C).
   withHours.sort((a, b) => {
     const wa = a.battery.status === "watch" ? 1 : 0;
     const wb = b.battery.status === "watch" ? 1 : 0;
     if (wa !== wb) return wa - wb;
-    return a.battery.id.localeCompare(b.battery.id);
+    return b.hours - a.hours || a.battery.id.localeCompare(b.battery.id);
   });
   const items: PlanItem[] = withHours.map((x, i) => ({ ...x, order: i + 1 }));
   const covered = items.reduce((s, x) => s + x.hours, 0);
@@ -99,7 +99,11 @@ export function planShift(state: Pick<CicloState, "batteries" | "shift" | "weath
   let advice = "Your batteries cover the whole shift";
   let adviceKind: ShiftPlan["adviceKind"] = "ok";
   let focusId: string | undefined;
-  if (short > 0) {
+  if (items.length === 0) {
+    // Every pack is stopped, recalled or retired: nothing to plan with.
+    advice = "No battery ready to ride. Add one or check your packs";
+    adviceKind = "short";
+  } else if (short > 0) {
     // The emptiest pack is the one worth charging during a break.
     const emptiest = [...items].sort((a, b) => a.battery.level - b.battery.level)[0];
     if (emptiest) {
