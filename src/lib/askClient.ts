@@ -5,6 +5,7 @@
  */
 import type { AiSource, CicloState } from "../state/types";
 import { planShift, hoursLeft, milesPerFullCharge, replaceAround } from "./energy";
+export { isEmergency } from "./emergency";
 
 export interface AskAnswer {
   text: string;
@@ -60,7 +61,3 @@ export async function ask(question: string, state: CicloState, signal?: AbortSig
   return (await res.json()) as AskAnswer;
 }
 
-/** Emergency words are handled on the device first, before any network call (A2). */
-export function isEmergency(q: string): boolean {
-  return /smok|fire|flame|burn|spark|hiss|pop|swell|bulg|melt|smell|연기|불|타는|부풀/i.test(q);
-}

@@ -1,13 +1,8 @@
 /**
- * Emergency detection.
- * Any question matching these keywords bypasses the AI and returns a fixed evacuation response.
+ * Emergency detection — server entry point.
+ * The word list lives in src/lib/emergency.ts so it is shared with the client.
  */
-
-export const EMERGENCY = /smok|fire|flame|burn|spark|hiss|swell|bulg|melt|smell|연기|불|타는|부풀/i;
-
-export function isEmergency(question: string): boolean {
-  return EMERGENCY.test(question);
-}
+export { isEmergency, EMERGENCY_PATTERN as EMERGENCY } from "../../src/lib/emergency.ts";
 
 export const EMERGENCY_ANSWER = {
   emergency: true as const,
