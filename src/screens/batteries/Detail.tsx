@@ -172,8 +172,7 @@ function DetailView({ b, overlay }: { b: Battery; overlay?: ReactNode }) {
         </div>
         {ttm && (
           <p className="t-micro" style={{ color: "var(--color-text-secondary)" }}>
-            From {ttm.days} days of your rides.
-            {ttm.nextRange != null && ` IBM Granite TTM expects about ${Math.round(ttm.nextRange)} mi per full charge in mild weather over the next ${ttm.horizonDays ?? 60} days.`}
+            Forecast from {ttm.days} days of your rides with IBM Granite TTM.
           </p>
         )}
         <span className={s.divider} />

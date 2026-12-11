@@ -154,9 +154,10 @@ about 0.5 M parameters, runs on a laptop CPU) through IBM's `granite-tsfm` packa
 - **Model choice:** the daily r2.1 variants `180-60-ft-l1-r2.1` (180 days of history → 60-day forecast) or, with
   90–179 days of history, `90-30-ft-r2.1`. Under 90 days the service answers `short-history` and the app keeps its
   rule-based estimate. Values are standard-scaled per series before inference, as the model card requires.
-- **Output:** TTM's range forecast for the next 30–60 days (shown on the battery screen: "IBM Granite TTM expects about
-  28 mi per full charge in mild weather over the next 60 days"), and a replacement month: when the trend of the
-  measured history reaches 70% of the pack's range when new. That month feeds `replaceAround()`, so every screen
+- **Output:** TTM's range forecast for the next 30–60 days (`forecast`, `nextRange`; stored with the pack), and a
+  replacement month: when the trend of the measured history reaches 70% of the pack's range when new. The battery
+  screen says "Forecast from 180 days of your rides with IBM Granite TTM" under the month; it does not print TTM's
+  mild-weather miles next to the screen's own today's-weather miles, which would read like two different answers. That month feeds `replaceAround()`, so every screen
   (battery list and detail, Calendar, Compare, the report, and the facts Ask sees) uses the same month while the
   forecast is fresh (two weeks).
 - **Why the month is not taken from TTM itself:** TTM is a short-horizon forecaster. On a slow decline (about 1% of

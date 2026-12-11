@@ -79,7 +79,9 @@ export function extras(q: string, ctx: Ctx): Pick<Answer, "stats" | "links"> {
   const b = mentioned(q, ctx);
   if (!b) return {};
   if (/dying|drain|faster|range|health|replace|old|new/i.test(q)) {
-    const nominal = Math.round(b.milesPerFullCharge / (b.health / 100) / (b.drainingFaster ? 0.7 : 1));
+    // Same factors as the app's energy model (src/lib/energy.ts: health × 0.85 when draining faster), so "when new"
+    // here matches the battery screen.
+    const nominal = Math.round(b.milesPerFullCharge / (b.health / 100) / (b.drainingFaster ? 0.85 : 1));
     return {
       stats: [
         { label: "when new", value: dist(nominal, ctx) },
