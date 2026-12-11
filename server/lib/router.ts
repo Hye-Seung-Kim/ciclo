@@ -10,7 +10,7 @@ import { type GeneratorConfig, handleAsk } from "./ask.ts";
 import { handleInsight } from "./insight.ts";
 import { handleScan, handleChargerScan } from "./scan.ts";
 import { handleRecall } from "./recall.ts";
-import { handleForecast } from "./forecast.ts";
+import { forecastHealth, handleForecast } from "./forecast.ts";
 
 export type RouterConfig = {
   port: number;
@@ -102,6 +102,9 @@ export function createRouter(cfg: RouterConfig) {
 
       if (url.pathname === "/api/scan" && req.method === "POST")
         return send(res, 200, await handleScan(cfg.watsonx, (await readJson(req, 6_000_000)) as never));
+
+      if (url.pathname === "/api/forecast/health")
+        return send(res, 200, await forecastHealth(cfg.forecastUrl));
 
       if (url.pathname === "/api/forecast" && req.method === "POST")
         return send(res, 200, await handleForecast(cfg.forecastUrl, (await readJson(req, 300_000)) as never));

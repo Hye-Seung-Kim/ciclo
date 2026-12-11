@@ -34,6 +34,18 @@ export default function DemoScenes() {
   const { actions } = useCiclo();
   const navigate = useNavigate();
   const [health, setHealth] = useState<Health | "down" | null>(null);
+  // The forecast service sleeps on the free plan; wake it as soon as this page opens (about a minute).
+  const [ttmReady, setTtmReady] = useState<"waking" | "ready" | "down">("waking");
+  const requestTtm = () => {
+    fetch(`${base()}/api/forecast/health`, { signal: AbortSignal.timeout(120_000) })
+      .then((r) => r.json() as Promise<{ ok: boolean }>)
+      .then((r) => setTtmReady(r.ok ? "ready" : "down"))
+      .catch(() => setTtmReady("down"));
+  };
+  const wakeTtm = () => {
+    setTtmReady("waking");
+    requestTtm();
+  };
   const [busy, setBusy] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   // The deck's scenario is a 31°F morning; pinned by default so scenes 2–3 tell the same story on a mild day.
@@ -56,6 +68,7 @@ export default function DemoScenes() {
       .then((r) => r.json() as Promise<Health>)
       .then(setHealth)
       .catch(() => setHealth("down"));
+    requestTtm();
   }, []);
 
   const scene1 = () => {
@@ -105,7 +118,14 @@ export default function DemoScenes() {
             ? "Checking the server…"
             : health === "down"
               ? "Server not reachable: AI steps will use the built-in fallbacks."
-              : `Server ready · ${health.backend?.split(" → ")[0] ?? "rules"}${health.vision ? " · vision" : ""}${health.forecast ? " · Granite TTM" : ""}`}
+              : `Server ready · ${health.backend?.split(" → ")[0] ?? "rules"}${health.vision ? " · vision" : ""}`}
+          <br />
+          {ttmReady === "ready" ? "Granite TTM ready ✓" : ttmReady === "waking" ? "Granite TTM waking up (up to about a minute)…" : "Granite TTM not answering. "}
+          {ttmReady === "down" && (
+            <button type="button" className={s.inlineLink} onClick={wakeTtm}>
+              Try again
+            </button>
+          )}
         </p>
       </header>
 
@@ -134,7 +154,9 @@ export default function DemoScenes() {
         <p className={s.num}>SCENE 3 <span className={s.tag}>Granite TTM · Granite</span></p>
         <h2 className={s.title}>B is fading: plan its replacement</h2>
         <p className="t-sub">Demo rider + real Granite TTM forecasts → Battery B. Then tap the orb (or Ask) → "Why is B dying faster?"</p>
-        <Button onClick={scene3} disabled={!!busy || !ok}>{busy ?? "Start scene 3"}</Button>
+        <Button onClick={scene3} disabled={!!busy || !ok || ttmReady !== "ready"}>
+          {busy ?? (ttmReady === "waking" ? "Waiting for Granite TTM…" : "Start scene 3")}
+        </Button>
         {note && <p className={s.note} role="status">{note}</p>}
       </section>
 

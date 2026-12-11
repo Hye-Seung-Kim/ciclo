@@ -31,7 +31,7 @@ export function useForecasts() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ series: b.rangeLog, newRange }),
-        signal: AbortSignal.timeout(30_000),
+        signal: AbortSignal.timeout(100_000), // the forecast service may need about a minute to wake up
       })
         .then((r) => (r.ok ? (r.json() as Promise<Result>) : null))
         .then((r) => {
