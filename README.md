@@ -194,9 +194,11 @@ npx cap sync && npx cap open ios
 
 ## Testing
 
-- X: pack-size
-  scaling, health, cold factor, the 20% reserve, shift plans (no packs, all packs "watch", 0-hour shift, very cold day),
-  time to full, replace-around month, weekly charge counts. Written with IBM Bob.
+- `npm test`: 173 unit tests (Node's built-in test runner), written with IBM Bob:
+  - the energy model (`src/lib/energy.test.ts`): pack-size scaling, health, cold factor, the 20% reserve, shift plans
+    (no packs, all packs "watch", 0-hour shift, very cold day), time to full, replace-around month, weekly charge counts;
+  - emergency detection (`server/lib/emergency.test.ts`): smoke, fire, sparks, swelling, burning smell and "very hot" in
+    all 7 app languages, everyday words that must not trigger it (불량, 불편, "fired"), and that app and server agree.
 - `npm run typecheck` and `npm run lint` (oxlint) pass with 0 warnings.
 - After IBM Bob split the server into modules, the old and new servers were run side by side with AI keys off and
   returned identical responses on every route (Ask rule answers, emergency, insights, scans, errors, static files).
