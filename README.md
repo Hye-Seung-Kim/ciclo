@@ -6,7 +6,8 @@
 |---|---|
 | Demo scenes | [ciclo-iota.vercel.app/demo](https://ciclo-iota.vercel.app/demo): one button per scene, see "Demo scenes" below |
 | Pitch deck | [Figma Slides](https://www.figma.com/slides/0kCZ84qtXwwi0QmC6Ymo0y) |
-| Demo video | _add link_ |
+| Demo video | [youtu.be/GfuWUWww660](https://youtu.be/GfuWUWww660) |
+| IBM Bob evidence | [Session summary page](https://ciclo-iota.vercel.app/bob/ciclo-ibm-bob.html) (source: [`public/bob/ciclo-ibm-bob.html`](public/bob/ciclo-ibm-bob.html)) · [`docs/ibm-bob-usage.md`](docs/ibm-bob-usage.md) · commits tagged `[Bob]` |
 | Sources and data | [`docs/SOURCES.md`](docs/SOURCES.md) (problem statistics) · [`docs/DATA.md`](docs/DATA.md) (what is real, what is simulated) |
 | Team | Seren Kim, School of Visual Arts · Hyejin Jeon, Pratt Institute |
 
@@ -314,7 +315,7 @@ How the work was split, stated plainly:
 | Tool | Role | Where it shows |
 |---|---|---|
 | **Claude Code** and other AI coding assistants | Generated the first version of the code: screens from the Figma file, state, energy model, API server | Commit history up to the start of the Bob phase |
-| **IBM Bob** | Refactoring, review and tests of the generated code (energy model, Ask API, privacy of what reaches watsonx.ai) | `docs/ibm-bob-usage.md`: each session's task, what Bob suggested, what we kept; commits tagged `[Bob]` |
+| **IBM Bob** | Refactoring, review and tests of the generated code (energy model, Ask API, privacy of what reaches watsonx.ai) | `docs/ibm-bob-usage.md` and the [session summary page](https://ciclo-iota.vercel.app/bob/ciclo-ibm-bob.html) (7 sessions, about 47 Bob coins): each session's task, what Bob found, what we kept; commits tagged `[Bob]` |
 | **IBM watsonx.ai** | Runtime AI in the app: Granite for Ask and tips, vision models for label reading | "IBM watsonx.ai" above |
 | **Anthropic Claude** (optional) | Runtime backup text backend for Ask and tips (`AI_TEXT`) | "Anthropic Claude" above |
 

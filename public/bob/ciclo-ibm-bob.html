@@ -1,0 +1,508 @@
+
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Ciclo × IBM Bob — 세션 사용 요약</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, "Segoe UI", system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    color: #1f2328;
+    background: #ffffff;
+    padding: 48px 32px;
+  }
+  .page { max-width: 760px; margin: 0 auto; }
+
+  h1 { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+  .subtitle { font-size: 13px; color: #57606a; margin-bottom: 32px; }
+
+  .role-box {
+    background: #f7f8fa;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    padding: 14px 18px;
+    margin-bottom: 32px;
+    font-size: 13px;
+    color: #1f2328;
+  }
+  .role-box strong { color: #3b82d4; }
+
+  .meta-row {
+    display: flex;
+    gap: 32px;
+    margin-bottom: 32px;
+    font-size: 13px;
+    color: #57606a;
+  }
+  .meta-row span strong { color: #1f2328; }
+
+  h2 {
+    font-size: 15px;
+    font-weight: 700;
+    color: #1f2328;
+    margin-bottom: 16px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #e5e7eb;
+  }
+
+  .session {
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    margin-bottom: 16px;
+    overflow: hidden;
+  }
+  .session-header {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    padding: 12px 16px;
+    background: #f7f8fa;
+    border-bottom: 1px solid #e5e7eb;
+  }
+  .session-num {
+    font-size: 11px;
+    font-weight: 700;
+    color: #ffffff;
+    background: #3b82d4;
+    border-radius: 10px;
+    padding: 1px 8px;
+    white-space: nowrap;
+  }
+  .session-title { font-weight: 600; font-size: 14px; }
+  .session-commit {
+    margin-left: auto;
+    font-family: "SF Mono", "Consolas", monospace;
+    font-size: 11px;
+    color: #57606a;
+    background: #e5e7eb;
+    padding: 1px 7px;
+    border-radius: 4px;
+    white-space: nowrap;
+  }
+
+  .session-body { padding: 12px 16px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 600px) { .session-body { grid-template-columns: 1fr; } }
+
+  .col-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #57606a;
+    margin-bottom: 4px;
+  }
+  .col-content { font-size: 13px; color: #1f2328; }
+  .col-content.full { grid-column: 1 / -1; }
+
+  code {
+    font-family: "SF Mono", "Consolas", monospace;
+    font-size: 11.5px;
+    background: #f7f8fa;
+    border: 1px solid #e5e7eb;
+    border-radius: 3px;
+    padding: 1px 4px;
+    color: #1f2328;
+  }
+  .files { display: flex; flex-wrap: wrap; gap: 4px; }
+
+  .badge {
+    display: inline-block;
+    font-size: 11px;
+    padding: 1px 7px;
+    border-radius: 10px;
+    font-weight: 600;
+    margin-right: 4px;
+  }
+  .badge-pass { background: #dcfce7; color: #166534; }
+  .badge-fix  { background: #fef9c3; color: #854d0e; }
+  .badge-review { background: #ede9fe; color: #5b21b6; }
+
+  .findings {
+    margin-top: 28px;
+  }
+  .findings h2 { margin-bottom: 12px; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+  th {
+    text-align: left;
+    padding: 7px 10px;
+    background: #f7f8fa;
+    border: 1px solid #e5e7eb;
+    font-weight: 600;
+    color: #57606a;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  td {
+    padding: 7px 10px;
+    border: 1px solid #e5e7eb;
+    vertical-align: top;
+  }
+  tr:nth-child(even) td { background: #fafafa; }
+  .sev-low { color: #57606a; }
+
+  .stats-row {
+    display: flex;
+    gap: 20px;
+    margin-top: 28px;
+    margin-bottom: 0;
+  }
+  .stat-box {
+    flex: 1;
+    background: #f7f8fa;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    padding: 14px 16px;
+    text-align: center;
+  }
+  .stat-num { font-size: 28px; font-weight: 700; color: #3b82d4; line-height: 1.1; }
+  .stat-label { font-size: 11px; color: #57606a; margin-top: 2px; }
+
+  footer {
+    margin-top: 48px;
+    padding-top: 16px;
+    border-top: 1px solid #e5e7eb;
+    text-align: center;
+    font-size: 12px;
+    color: #57606a;
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <h1>Ciclo × IBM Bob</h1>
+  <p class="subtitle">세션 사용 요약 — 2026년 12월</p>
+
+  <div class="role-box">
+    첫 번째 버전은 Claude Code 등 다른 AI 코딩 도구로 Figma 디자인에서 생성했습니다.
+    IBM Bob은 그 이후 <strong>리팩터링, 코드 리뷰, 테스트 작성</strong>에만 사용했습니다.
+    라이더 안전과 신뢰에 가장 중요한 부분을 중심으로, 생성된 코드 전체를 읽고 더 깔끔하고 안전하며 검증하기 쉽게 만들었습니다.
+  </div>
+
+  <div class="meta-row">
+    <span><strong>총 세션</strong>: 7회</span>
+    <span><strong>Bob 코인</strong>: 약 47개 (50개 중)</span>
+    <span><strong>커밋 태그</strong>: <code>[Bob]</code></span>
+    <span><strong>검증</strong>: typecheck · lint · 테스트 · 빌드 · 화면 26개 크롤 · watsonx 라이브 호출</span>
+  </div>
+
+  <h2>세션별 작업 내역</h2>
+
+  
+  <div class="session">
+    <div class="session-header">
+      <span class="session-num">세션 1</span>
+      <span class="session-title">에너지 모델 단위 테스트 작성</span>
+      <span class="session-commit">bcabed9</span>
+    </div>
+    <div class="session-body">
+      <div>
+        <div class="col-label">변경 파일</div>
+        <div class="col-content files">
+          <code>src/lib/energy.test.ts</code>
+          <code>package.json</code>
+        </div>
+      </div>
+      <div>
+        <div class="col-label">결과</div>
+        <div class="col-content">
+          <span class="badge badge-pass">58→59 pass</span>
+          <span class="badge badge-fix">버그 2개 발견</span>
+        </div>
+      </div>
+      <div class="col-content full">
+        <div class="col-label" style="margin-bottom:4px">Bob이 한 일</div>
+        Node 내장 테스트 러너(node:test)로 58개 테스트 작성 — 팩 크기 스케일링, 건강도, 냉온 계수, 20% 예비, 교대 계획(팩 없음·전부 watch·0시간·영하), 충전 시간, 교체 월, 주간 충전 횟수. 테스트 작성 중 <strong>버그 2개</strong> 발견: ① planShift 정렬이 잔여 시간 대신 배터리 ID 알파벳순 → 우리가 수정; ② 사용 가능한 팩이 없어도 "교대 커버 가능"이라고 표시 → 수정. 세 번째 지적은 오탐(데모 주석은 시드 health 값 기준).
+      </div>
+    </div>
+  </div>
+
+  
+  <div class="session">
+    <div class="session-header">
+      <span class="session-num">세션 2</span>
+      <span class="session-title">server/index.ts 모듈 분리 (동작 변경 없음)</span>
+      <span class="session-commit">801cdbf</span>
+    </div>
+    <div class="session-body">
+      <div>
+        <div class="col-label">변경 파일</div>
+        <div class="col-content files">
+          <code>server/index.ts</code>
+          <code>server/lib/watsonx.ts</code>
+          <code>server/lib/claude.ts</code>
+          <code>server/lib/prompts.ts</code>
+          <code>server/lib/emergency.ts</code>
+          <code>server/lib/ask.ts</code>
+          <code>server/lib/insight.ts</code>
+          <code>server/lib/scan.ts</code>
+          <code>server/lib/recall.ts</code>
+          <code>server/lib/router.ts</code>
+        </div>
+      </div>
+      <div>
+        <div class="col-label">결과</div>
+        <div class="col-content">
+          <span class="badge badge-pass">응답 형태 동일</span>
+          480줄 → 80줄 엔트리 + 모듈 9개
+        </div>
+      </div>
+      <div class="col-content full">
+        <div class="col-label" style="margin-bottom:4px">Bob이 한 일</div>
+        480줄 모놀리식 서버 파일을 9개 모듈로 분리. 전후 모든 라우트에서 응답 형태 동일 확인 (curl 비교). 라이브 watsonx Ask, insight, 라벨 스캔 정상 작동.
+      </div>
+    </div>
+  </div>
+
+  
+  <div class="session">
+    <div class="session-header">
+      <span class="session-num">세션 3</span>
+      <span class="session-title">안전·프라이버시 리뷰 (코드 변경 없음)</span>
+      <span class="session-commit">—</span>
+    </div>
+    <div class="session-body">
+      <div>
+        <div class="col-label">검토 파일</div>
+        <div class="col-content files">
+          <code>src/lib/askClient.ts</code>
+          <code>server/lib/*</code>
+        </div>
+      </div>
+      <div>
+        <div class="col-label">결과</div>
+        <div class="col-content">
+          <span class="badge badge-review">지적 5개</span>
+          코드 변경 없음
+        </div>
+      </div>
+      <div class="col-content full">
+        <div class="col-label" style="margin-bottom:4px">Bob이 한 일</div>
+        4개 항목 검토: ① GPS·이름·자치구 미전달 확인 ② 비상 단어가 모델에 도달하지 않는지 ③ 모든 /api 라우트의 입력 제한·에러 처리 ④ 실패 시 항상 규칙 기반 답변으로 폴백되는지. <strong>지적 5개</strong>: 서버 EMERGENCY 정규식에 `pop` 누락, 큐 플러시 시 비상 단어 재검사 미흡, 잘못된 JSON → 500 대신 400 반환 필요, watsonx fetch에 타임아웃 없음, 클라이언트에 질문 길이 제한 없음.
+      </div>
+    </div>
+  </div>
+
+  
+  <div class="session">
+    <div class="session-header">
+      <span class="session-num">세션 4</span>
+      <span class="session-title">React Fast Refresh lint 경고 3개 해결</span>
+      <span class="session-commit">598d024</span>
+    </div>
+    <div class="session-body">
+      <div>
+        <div class="col-label">변경 파일</div>
+        <div class="col-content files">
+          <code>src/state/hooks.ts</code>
+          <code>src/state/context.ts</code>
+          <code>src/ui/cx.ts</code>
+          <code>src/ui/index.tsx</code>
+          <code>src/state/store.tsx</code>
+          <span style="font-size:12px;color:#57606a">+ 소비자 파일 약 50개 임포트 경로 수정</span>
+        </div>
+      </div>
+      <div>
+        <div class="col-label">결과</div>
+        <div class="col-content">
+          <span class="badge badge-pass">경고 0개</span>
+          only-export-components 경고 3→0
+        </div>
+      </div>
+      <div class="col-content full">
+        <div class="col-label" style="margin-bottom:4px">Bob이 한 일</div>
+        <code>useCiclo</code>/<code>useNow</code> → <code>hooks.ts</code>, <code>CicloContext</code> → <code>context.ts</code>, <code>cx</code> → <code>cx.ts</code>로 이동. 약 50개 소비자 파일 임포트 경로 일괄 수정 (커밋 전체 55개 파일). lint 경고 3개 → 0개.
+      </div>
+    </div>
+  </div>
+
+  
+  <div class="session">
+    <div class="session-header">
+      <span class="session-num">세션 5</span>
+      <span class="session-title">비상 감지: 7개 언어 테스트 + 단어 목록 통합</span>
+      <span class="session-commit">beaec46</span>
+    </div>
+    <div class="session-body">
+      <div>
+        <div class="col-label">변경 파일</div>
+        <div class="col-content files">
+          <code>src/lib/emergency.ts</code>
+          <code>server/lib/emergency.ts</code>
+          <code>src/lib/askClient.ts</code>
+          <code>server/lib/emergency.test.ts</code>
+          <code>package.json</code>
+        </div>
+      </div>
+      <div>
+        <div class="col-label">결과</div>
+        <div class="col-content">
+          <span class="badge badge-pass">173/173 pass</span>
+          <span class="badge badge-fix">단어 목록 2개→1개</span>
+        </div>
+      </div>
+      <div class="col-content full">
+        <div class="col-label" style="margin-bottom:4px">Bob이 한 일</div>
+        클라이언트·서버에 각각 다른 단어 목록이 있고 영어·한국어만 커버한다는 점 발견. 한국어 오탐(불량인가요, 불편해요)과 영어 오탐("I got fired") 수정. <code>src/lib/emergency.ts</code> 하나로 통합, en·ko·es·zh·bn·fr·ar 7개 언어 커버. 115개 테스트 추가 (언어별 양성·음성·클라이언트-서버 일치).
+      </div>
+    </div>
+  </div>
+
+  
+  <div class="session">
+    <div class="session-header">
+      <span class="session-num">세션 6</span>
+      <span class="session-title">프라이버시 테스트: 모델이 볼 수 있는 것과 없는 것 증명</span>
+      <span class="session-commit">4990106</span>
+    </div>
+    <div class="session-body">
+      <div>
+        <div class="col-label">변경 파일</div>
+        <div class="col-content files">
+          <code>src/lib/askClient.test.ts</code>
+          <code>server/lib/prompts.test.ts</code>
+          <code>test-loader.mjs</code>
+          <code>package.json</code>
+        </div>
+      </div>
+      <div>
+        <div class="col-label">결과</div>
+        <div class="col-content">
+          <span class="badge badge-pass">238/238 pass</span>
+          누출 없음 확인
+        </div>
+      </div>
+      <div class="col-content full">
+        <div class="col-label" style="margin-bottom:4px">Bob이 한 일</div>
+        전체 데모 시드(이름 "Ana R.", 자치구 "Brooklyn", GPS, 충전 장소, 로그 메모, 배터리 모델 번호 포함)로 <code>buildContext()</code>가 반환하는 최상위 키 셋을 정확히 고정. 이름·자치구·GPS·경로·메모·충전기 사양·배터리 모델 번호가 없는지 테스트. 서버 시스템 프롬프트에 안전 규칙(911, "손상된 배터리는 안전하다고 말하지 말 것", UL 2849/2271, 쓰레기통 금지)이 항상 존재하는지 테스트. Node가 Vite 스타일 임포트를 처리할 수 있도록 소형 로더 훅 추가.
+      </div>
+    </div>
+  </div>
+
+  
+  <div class="session">
+    <div class="session-header">
+      <span class="session-num">세션 7</span>
+      <span class="session-title">Granite TTM 예측 서비스 리뷰 (코드 변경 없음)</span>
+      <span class="session-commit">—</span>
+    </div>
+    <div class="session-body">
+      <div>
+        <div class="col-label">검토 파일</div>
+        <div class="col-content files">
+          <code>forecast/service.py</code>
+          <code>server/lib/forecast.ts</code>
+        </div>
+      </div>
+      <div>
+        <div class="col-label">결과</div>
+        <div class="col-content">
+          <span class="badge badge-review">high 지적 0개</span>
+          코드 변경 없음
+        </div>
+      </div>
+      <div class="col-content full">
+        <div class="col-label" style="margin-bottom:4px">Bob이 한 일</div>
+        Python Granite TTM 서비스와 Node 프록시 검토: ① 입력 처리(잘못된 날짜·숫자, 중복일, 공백, 극단값, 요청 크기) ② 정확성(표준 스케일링, 히스토리 길이별 모델 선택 180-60 / 90-30, 70% 교체 월 계산, 평탄·상승 추세 등 엣지 케이스) ③ 프라이버시(날짜와 마일만 전달) ④ 실패 시 규칙 기반 추정으로 폴백. 수정이 필요한 high 등급 지적 없음.
+      </div>
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-box">
+      <div class="stat-num">252</div>
+      <div class="stat-label">현재 테스트 통과 수 (Bob 세션 6 종료 시 238)</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-num">0</div>
+      <div class="stat-label">lint 경고 / 타입 오류</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-num">7</div>
+      <div class="stat-label">비상 감지 언어</div>
+    </div>
+    <div class="stat-box">
+      <div class="stat-num">~47</div>
+      <div class="stat-label">Bob 코인 사용</div>
+    </div>
+  </div>
+
+  
+  <div class="findings">
+    <h2 style="margin-top:28px">Bob이 발견한 주요 이슈 (수정 완료)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>세션</th>
+          <th>파일</th>
+          <th>이슈</th>
+          <th>처리</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>1</td>
+          <td>1</td>
+          <td><code>energy.ts</code></td>
+          <td>planShift가 잔여 시간 대신 배터리 ID 알파벳 순으로 정렬 → 덜 찬 배터리가 먼저 사용됨</td>
+          <td>수정</td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td>1</td>
+          <td><code>energy.ts</code></td>
+          <td>사용 가능한 팩이 없을 때 "교대 커버 가능"으로 잘못 표시</td>
+          <td>수정</td>
+        </tr>
+        <tr>
+          <td>3</td>
+          <td>3</td>
+          <td><code>server/lib/emergency.ts</code></td>
+          <td>서버 EMERGENCY 정규식에 `pop`(배터리 폭발음) 누락 — 세션 5에서 함께 수정</td>
+          <td>세션 5에서 수정</td>
+        </tr>
+        <tr>
+          <td>4</td>
+          <td>3</td>
+          <td><code>server/lib/router.ts</code></td>
+          <td>잘못된 JSON 요청이 400 대신 500 반환</td>
+          <td>수정</td>
+        </tr>
+        <tr>
+          <td>5</td>
+          <td>3</td>
+          <td><code>server/lib/watsonx.ts</code></td>
+          <td>watsonx fetch 호출에 타임아웃 없음 — 행 걸림 가능</td>
+          <td>수정</td>
+        </tr>
+        <tr>
+          <td>6</td>
+          <td>5</td>
+          <td><code>askClient.ts</code> / <code>emergency.ts</code></td>
+          <td>클라이언트·서버 단어 목록이 달라 일부 언어·단어 누락 (pop, es/zh/bn/fr/ar 전체)</td>
+          <td>수정</td>
+        </tr>
+        <tr>
+          <td>7</td>
+          <td>5</td>
+          <td><code>emergency.ts</code></td>
+          <td>한국어 불(불량·불편 등 비긴급 단어 포함) 및 영어 "I got fired" 오탐</td>
+          <td>수정</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <footer>Made with IBM Bob · 숫자와 처리 상태는 팀이 커밋 기준으로 검증·보정했습니다 (2026-12-11). 세션 3 지적 #4(잘못된 JSON → 400)와 #5(watsonx 타임아웃)는 리뷰 후 팀이 수정했습니다.</footer>
+</div>
+</body>
+</html>
