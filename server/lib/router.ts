@@ -23,7 +23,28 @@ export type RouterConfig = {
   visionLabel: string | null;
   /** Granite TTM forecast service (forecast/service.py), or null. */
   forecastUrl: string | null;
+  /** Web origins allowed to call /api from another domain (the app on Vercel), e.g. https://ciclo-iota.vercel.app */
+  allowedOrigins: string[];
 };
+
+/** CORS for the app hosted on another domain. Returns true when the request was a preflight and is answered. */
+function cors(req: IncomingMessage, res: ServerResponse, allowed: string[]): boolean {
+  const origin = req.headers.origin;
+  if (origin && allowed.includes(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Vary", "Origin");
+  }
+  if (req.method === "OPTIONS") {
+    if (origin && allowed.includes(origin)) {
+      res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+      res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+      res.setHeader("Access-Control-Max-Age", "86400");
+    }
+    res.writeHead(204).end();
+    return true;
+  }
+  return false;
+}
 
 function send(res: ServerResponse, status: number, data: unknown) {
   res.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store" });
@@ -65,6 +86,7 @@ async function serveStatic(dist: string, path: string, res: ServerResponse) {
 export function createRouter(cfg: RouterConfig) {
   return createServer(async (req, res) => {
     const url = new URL(req.url ?? "/", "http://localhost");
+    if (url.pathname.startsWith("/api/") && cors(req, res, cfg.allowedOrigins)) return;
     try {
       if (url.pathname === "/api/health")
         return send(res, 200, { ok: true, backend: cfg.backendLabel, vision: cfg.visionLabel, forecast: cfg.forecastUrl ? "granite-ttm" : null });

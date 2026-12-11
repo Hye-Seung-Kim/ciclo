@@ -11,7 +11,8 @@ extrapolate months ahead. The replacement month comes from the measured trend on
     POST /forecast  {"series": [{"d": "2026-06-01", "mi": 24.1}, ...], "newRange": 31.5}
     GET  /health
 
-Run:  forecast/.venv/bin/python forecast/service.py      (port 8790, or $FORECAST_PORT)
+Run:  forecast/.venv/bin/python forecast/service.py      (port 8790, or $PORT / $FORECAST_PORT)
+Container: forecast/Dockerfile (CPU-only PyTorch, model weights baked into the image).
 The Node API calls it when FORECAST_URL is set; without it the app keeps its rule-based estimate.
 """
 
@@ -165,11 +166,12 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main() -> None:
-    port = int(os.environ.get("FORECAST_PORT", "8790"))
+    port = int(os.environ.get("PORT") or os.environ.get("FORECAST_PORT") or "8790")
+    host = os.environ.get("FORECAST_HOST", "127.0.0.1")  # 0.0.0.0 in the container (Dockerfile)
     for c, h in VARIANTS:  # load both variants up front so the first request is fast
         model_for(c, h)
-    print(f"Ciclo forecast service (Granite TTM) on http://localhost:{port}  models: {', '.join(_names.values())}", flush=True)
-    ThreadingHTTPServer(("127.0.0.1", port), Handler).serve_forever()
+    print(f"Ciclo forecast service (Granite TTM) on http://{host}:{port}  models: {', '.join(_names.values())}", flush=True)
+    ThreadingHTTPServer((host, port), Handler).serve_forever()
 
 
 if __name__ == "__main__":

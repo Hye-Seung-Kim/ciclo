@@ -237,6 +237,16 @@ npx cap sync && npx cap open ios
 
 `npm start` builds the app and serves it plus `/api` from the same Node server on `$PORT`.
 
+## Deployment (Vercel + Render)
+
+- **App → Vercel** (`vercel.json`: every non-`/api` path serves `index.html`). Build-time env vars:
+  `VITE_API_BASE` = the API's URL on Render, `VITE_MAPBOX_TOKEN` = the Mapbox public token.
+- **API and forecast service → Render** (`render.yaml` Blueprint):
+  - `ciclo-api`: Node 24, `node server/index.ts`. Env: `WATSONX_*`, optional `ANTHROPIC_API_KEY`,
+    `ALLOWED_ORIGINS=https://ciclo-iota.vercel.app` (CORS for the app), `FORECAST_URL` = the forecast service's URL.
+  - `ciclo-forecast`: Docker (`forecast/Dockerfile`, CPU-only PyTorch, model weights baked in). Uses about 350 MB of memory.
+- Render's free plan sleeps after 15 minutes without traffic; the first request after that takes about a minute.
+
 ## Testing
 
 - `npm test`: 245 unit tests (Node's built-in test runner), written with IBM Bob:
@@ -262,8 +272,8 @@ comparison with the Figma frames. Those scripts are not part of the repo.
   TTM's service when a pack has 90+ days of range log, otherwise the rule-based trend. TTM runs zero-shot (not
   fine-tuned on battery data), the demo's range logs are simulated, and accuracy on real riders has not been measured.
   Granite TSPulse (unusual drain) is still a next step.
-- **Deployment:** the Vercel site serves only the app. The Node API and the Python forecast service need a server
-  host (PyTorch is too large for serverless functions); until then the live site uses the built-in fallbacks.
+- **Deployment:** the Vercel site serves only the app; the Node API and the Python forecast service run on Render
+  (see Deployment). If they are asleep or down, the live site uses the built-in fallbacks.
 - **Battery %** is estimated from time, pack size, health and temperature; Ciclo has no connection to the bike.
   The rider corrects it from the bike's display ("Bike shows a different %?").
 - **In the browser**, GPS and alerts only run while the app is open. Counting with the screen locked needs the

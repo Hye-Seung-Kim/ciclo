@@ -1,0 +1,35 @@
+# Render Blueprint: the API (Node) and the Granite TTM forecast service (Python, Docker).
+# The app itself stays on Vercel and calls the API through VITE_API_BASE.
+services:
+  - type: web
+    name: ciclo-forecast
+    runtime: docker
+    rootDir: forecast
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    plan: free
+
+  - type: web
+    name: ciclo-api
+    runtime: node
+    buildCommand: npm ci --omit=dev --ignore-scripts
+    startCommand: node server/index.ts
+    healthCheckPath: /api/health
+    plan: free
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: ALLOWED_ORIGINS
+        value: https://ciclo-iota.vercel.app
+      - key: FORECAST_URL
+        sync: false # the ciclo-forecast URL, e.g. https://ciclo-forecast.onrender.com
+      - key: WATSONX_APIKEY
+        sync: false
+      - key: WATSONX_PROJECT_ID
+        sync: false
+      - key: WATSONX_URL
+        value: https://us-south.ml.cloud.ibm.com
+      - key: WATSONX_MODEL
+        value: ibm/granite-4-h-small
+      - key: ANTHROPIC_API_KEY
+        sync: false # optional
