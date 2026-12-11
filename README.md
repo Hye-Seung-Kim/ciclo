@@ -6,7 +6,6 @@
 |---|---|
 | Demo scenes | [ciclo-iota.vercel.app/demo](https://ciclo-iota.vercel.app/demo): one button per scene, see "Demo scenes" below |
 | Pitch deck | [Figma Slides](https://www.figma.com/slides/0kCZ84qtXwwi0QmC6Ymo0y) |
-| Design | [Figma design file](https://www.figma.com/design/x4RgvSLLWO4fJE1G5VwDku) (screens and frame ids: `docs/BUILD-NOTES.md`) |
 | Demo video | _add link_ |
 | Sources and data | [`docs/SOURCES.md`](docs/SOURCES.md) (problem statistics) · [`docs/DATA.md`](docs/DATA.md) (what is real, what is simulated) |
 | Team | Seren Kim, School of Visual Arts · Hyejin Jeon, Pratt Institute |

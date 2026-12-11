@@ -1,6 +1,6 @@
 # Ciclo build notes (for everyone implementing screens)
 
-Figma file: `x4RgvSLLWO4fJE1G5VwDku` (IBM Challenge · section "Ciclo · UI", node 3066:214).
+Screens follow our Figma design (section "Ciclo · UI"); frame ids below refer to that file.
 Every screen is a 393 × 852 frame. Implement each one from `get_design_context` on its node id.
 
 ## Stack and conventions
