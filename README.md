@@ -2,6 +2,15 @@
 
 **Live app: [ciclo-iota.vercel.app](https://ciclo-iota.vercel.app/)** (open it on a phone; on a desktop it shows in a phone frame)
 
+| | |
+|---|---|
+| Demo scenes | [ciclo-iota.vercel.app/demo](https://ciclo-iota.vercel.app/demo): one button per scene, see "Demo scenes" below |
+| Pitch deck | [Figma Slides](https://www.figma.com/slides/0kCZ84qtXwwi0QmC6Ymo0y) |
+| Design | [Figma design file](https://www.figma.com/design/x4RgvSLLWO4fJE1G5VwDku) (screens and frame ids: `docs/BUILD-NOTES.md`) |
+| Demo video | _add link_ |
+| Sources and data | [`docs/SOURCES.md`](docs/SOURCES.md) (problem statistics) · [`docs/DATA.md`](docs/DATA.md) (what is real, what is simulated) |
+| Team | Seren Kim, School of Visual Arts · Hyejin Jeon, Pratt Institute |
+
 > The app is on Vercel; the API and the Granite TTM forecast service run on Render
 > ([`/api/health`](https://ciclo-api-h5ca.onrender.com/api/health)). On Render's free plan they sleep after 15 minutes
 > without traffic, so the first request after that can take about a minute.
@@ -266,7 +275,7 @@ Demo mode lasts for the browser tab; "Turn demo mode off" on `/demo` brings back
 
 ## Testing
 
-- `npm test`: 245 unit tests (Node's built-in test runner), written with IBM Bob:
+- `npm test`: 252 unit tests (Node's built-in test runner), written with IBM Bob and extended by us:
   - the energy model (`src/lib/energy.test.ts`): pack-size scaling, health, cold factor, the 20% reserve, shift plans
     (no packs, all packs "watch", 0-hour shift, very cold day), time to full, replace-around month, weekly charge counts;
   - emergency detection (`server/lib/emergency.test.ts`): smoke, fire, sparks, swelling, burning smell and "very hot" in

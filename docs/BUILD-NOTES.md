@@ -73,6 +73,9 @@ Every screen is a 393 × 852 frame. Implement each one from `get_design_context`
 | N3 | Notifications | 3135:891 | `/me/notifications` |
 | N1 | Lock screen · alerts | 3073:494 | `/demo/lock` (simulated, for the presentation) |
 | N2 | Lock screen · charging | 3143:1151 | `/demo/lock-charging` |
+| — | Demo scenes (for recording the presentation) | — | `/demo`: scene 1 (empty phone, sample labels), 2 (demo rider, 31°F), 3 (demo rider + Granite TTM) |
+| — | Labels to scan with a real camera | — | `/demo/labels` (fictional battery and charger labels) |
+| — | Title card for the video | — | `/demo/card?t=Title&s=Subtitle` |
 
 Prototype links worth keeping (from Figma): O1 Let's start → O2 → O3 (shutter) → O4 → O5 → O6 → O7 → H0.
 H1 Start ride → riding; Charge → H4; "Your riding pattern" → H6. H2 card → H5 map, map toggle → H2. H4 Start charging → H3.
