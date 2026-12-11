@@ -16,7 +16,7 @@ Demo data ("Explore with demo data" on Welcome, or Me → Load demo data) skips 
 | 9 | Battery ageing → replacement | B2 → C2 Get ready (savings) → C3 How to replace → B9 Replace → B12 Return old → step 2 for the new pack | Replace-around month, savings plan, drop-off, then scan the new pack. | (Vision again for the new label) |
 | 10 | Problems | H9 Log a bump → B3 Safety check → B4 Stop using; B8 Recall | Hard hit / fall asks for a safety check; any "yes" stops the pack. | |
 
-## AI endpoints (server/index.ts)
+## AI endpoints (server/lib/)
 
 | Endpoint | Model | Fallback |
 |---|---|---|

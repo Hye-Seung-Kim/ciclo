@@ -15,10 +15,11 @@ npm install
 cp .env.example .env   # add IBM watsonx.ai credentials (optional, see below)
 npm run api            # API on http://localhost:8787
 npm run dev            # app on http://localhost:5180 (proxies /api to :8787)
+npm test               # unit tests (energy model)
 ```
 
 No database and no other services: rider data lives on the device (localStorage, key `ciclo:v2`), and the API
-server is a single Node file (Node ≥ 22 runs the TypeScript directly) whose only dependency is the Anthropic SDK. Without watsonx
+server is a small set of Node modules (Node ≥ 22 runs the TypeScript directly) whose only dependency is the Anthropic SDK. Without watsonx
 credentials everything still runs; AI features fall back as described under "Fallbacks".
 
 On a desktop the app is shown in a phone frame; on a phone (or in the native shell) it fills the screen.
@@ -33,16 +34,27 @@ four weeks of history); Me → "Start over" wipes the phone back to first launch
 
 ```
 server/
-  index.ts          The whole API: watsonx.ai client (IAM token + /ml/v1/text/chat), Ask, label scan,
-                    charger scan, insights, CPSC recall lookup; serves dist/ in production
+  index.ts          Entry: reads env, picks the text backends, starts the server
+  lib/
+    watsonx.ts      watsonx.ai client: IAM token + /ml/v1/text/chat, vision with model fallback
+    claude.ts       Optional Claude text backend
+    prompts.ts      System prompt, facts(), grounded stats/links, built-in rule answers
+    emergency.ts    Emergency words → fixed "get out / call 911" answer (never sent to a model)
+    ask.ts          POST /api/ask: backends in AI_TEXT order, then rules
+    insight.ts      POST /api/insight
+    scan.ts         POST /api/scan, /api/scan-charger (label photos)
+    recall.ts       GET /api/recall (U.S. CPSC recalls)
+    router.ts       Routes, JSON helpers, static files from dist/ in production
 src/
   App.tsx           Router, phone frame, alerts hook
   state/
     types.ts        Domain model (Battery, Session, LogEntry, Settings…)
-    store.tsx       Context + reducer, persisted to localStorage; all rider actions
+    store.tsx       Reducer + provider, persisted to localStorage; all rider actions
+    hooks.ts        useCiclo(), useNow()
     seed.ts         Demo rider (createSeed) and empty first launch (createEmpty)
   lib/
     energy.ts       Deterministic energy model: hours per pack, shift plan, live level, replace-around month
+    energy.test.ts  Unit tests for it (node:test)
     askClient.ts    Ask client + buildContext(): the location-free summary the model is allowed to see
     scanClient.ts   Battery label scan client
     api.ts          Charger scan, recall lookup, useInsight() (cached AI lines with rule-based fallback)
@@ -65,7 +77,7 @@ drain trend, with a 20% reserve. The model's job is to read labels and explain t
 
 ## IBM watsonx.ai
 
-Live and working. `server/index.ts` does a real IAM token exchange (`iam.cloud.ibm.com/identity/token`,
+Live and working. `server/lib/watsonx.ts` does a real IAM token exchange (`iam.cloud.ibm.com/identity/token`,
 cached until expiry), then calls `/ml/v1/text/chat?version=2024-10-08`. Two kinds of model are used:
 
 | Where in the app | Endpoint | Model | What it does |
@@ -97,7 +109,7 @@ declines a request, the API retries it on a fallback model in the same call.
 
 ### Grounding
 
-- **Ask and insights** get the rider's data as plain-language facts (`facts()` in `server/index.ts`), built from
+- **Ask and insights** get the rider's data as plain-language facts (`facts()` in `server/lib/prompts.ts`), built from
   `buildContext()` in `src/lib/askClient.ts`: shift, today's plan, each pack's level, hours left, health, safety
   mark, replace-around month, overnight charges. Earlier versions passed raw fields and Granite confused hours
   of riding with deliveries; stating the facts in sentences fixed that. The system prompt says to trust these
@@ -176,13 +188,18 @@ npx cap sync && npx cap open ios
 
 ## Production (single server)
 
-`npm start` builds the app and serves it plus `/api` from `server/index.ts` on `$PORT`.
+`npm start` builds the app and serves it plus `/api` from the same Node server on `$PORT`.
 
 ## Testing
 
-There is no automated test suite yet. `npm run typecheck` passes; `npm run lint` (oxlint) has no errors, only
-three React fast-refresh warnings. The flows
-were checked end to end in headless Chrome against the running app and live watsonx: empty phone → scan a
+- `npm test`: 58 unit tests for the energy model (`src/lib/energy.test.ts`, Node's built-in test runner): pack-size
+  scaling, health, cold factor, the 20% reserve, shift plans (no packs, all packs "watch", 0-hour shift, very cold day),
+  time to full, replace-around month, weekly charge counts. Written with IBM Bob.
+- `npm run typecheck` and `npm run lint` (oxlint) pass with 0 warnings.
+- After IBM Bob split the server into modules, the old and new servers were run side by side with AI keys off and
+  returned identical responses on every route (Ask rule answers, emergency, insights, scans, errors, static files).
+
+The UI flows were checked end to end in headless Chrome against the running app and live watsonx: empty phone → scan a
 real battery label photo → confirm → charger photo → recall check → Today → set shift → ride → correct level →
 end shift → AI "Tomorrow", plus a crawl that taps every button on every route, and a screen-by-screen
 comparison with the Figma frames. Those scripts are not part of the repo.

@@ -11,12 +11,15 @@ it cleaner, safer and easier to check, on the parts that matter most for rider s
 
 ## Sessions
 
-| # | Task in Bob | Files | What Bob suggested | What we kept | Commit | Coins |
-|---|---|---|---|---|---|---|
-| 1 | Refactor the energy model and shift planner; add unit tests for edge cases (no packs, all packs "watch", 0 h shift, very cold day) | `src/lib/energy.ts` | | | | |
-| 2 | Review the API server: input limits, error handling, and that no location or personal data reaches watsonx.ai | `server/index.ts`, `src/lib/askClient.ts` | | | | |
-| 3 | Refactor `server/index.ts` into smaller modules (watsonx client, grounding, routes) without changing behaviour | `server/` | | | | |
-| 4 | Clear the remaining lint warnings (React fast-refresh exports) | `src/ui/index.tsx`, `src/state/store.tsx` | | | | |
+About 29 Bob coins in total. Every Bob change was checked before it was committed (typecheck, lint, tests, build,
+a browser crawl of 26 screens, and live watsonx calls).
+
+| # | Task in Bob | Files | What Bob did | What we kept | Commit |
+|---|---|---|---|---|---|
+| 1 | Unit tests for the energy model and shift planner | `src/lib/energy.test.ts`, `package.json` | 58 tests with Node's built-in runner (no new dependency): pack-size scaling, health, cold factor, 20% reserve, shift plans incl. no packs / all "watch" / 0-hour shift / very cold day, time to full, replace-around month, weekly charge counts | All of it; `npm test` passes 58/58 | `bcabed9` |
+| 2 | Split `server/index.ts` into modules without changing behaviour | `server/index.ts`, `server/lib/*` | One 480-line file became an 80-line entry plus 9 modules (watsonx, claude, prompts, emergency, ask, insight, scan, recall, router) | All of it. We ran the old and new server side by side: identical responses on every route; live watsonx Ask, insight and label scan work | `801cdbf` |
+| 3 | Safety and privacy review: no location or name reaches a model, emergency words never reach a model, input limits, fallbacks | `src/lib/askClient.ts`, `server/lib/*` | _(fill in Bob's findings table)_ | _(fill in)_ | — |
+| 4 | Clear the React fast-refresh lint warnings | `src/state/hooks.ts`, `src/state/context.ts`, `src/ui/cx.ts`, imports across `src/` | Moved `useCiclo`, `useNow`, the context and `cx` into their own files; screens only changed import paths | All of it; lint has 0 warnings | `598d024` |
 
 ## Evidence
 
