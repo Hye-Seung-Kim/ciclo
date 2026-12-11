@@ -1,0 +1,93 @@
+/**
+ * HTTP utilities: JSON send/read, static file serving, and the request router.
+ */
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { readFile, stat } from "node:fs/promises";
+import { extname, join, normalize } from "node:path";
+
+import { type WatsonxConfig } from "./watsonx.ts";
+import { type GeneratorConfig, handleAsk } from "./ask.ts";
+import { handleInsight } from "./insight.ts";
+import { handleScan, handleChargerScan } from "./scan.ts";
+import { handleRecall } from "./recall.ts";
+
+export type RouterConfig = {
+  port: number;
+  dist: string;
+  generator: GeneratorConfig;
+  watsonx: WatsonxConfig | null;
+  /** Label for the health endpoint, e.g. "watsonx:granite-4-h-small → claude:claude-opus-5-5" */
+  backendLabel: string;
+  /** Vision model name shown in /api/health, or null when not configured. */
+  visionLabel: string | null;
+};
+
+function send(res: ServerResponse, status: number, data: unknown) {
+  res.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store" });
+  res.end(JSON.stringify(data));
+}
+
+async function readJson(req: IncomingMessage, limit = 100_000): Promise<unknown> {
+  let raw = "";
+  for await (const chunk of req) {
+    raw += chunk;
+    if (raw.length > limit) throw Object.assign(new Error("too large"), { status: 413 });
+  }
+  return raw ? JSON.parse(raw) : {};
+}
+
+const TYPES: Record<string, string> = {
+  ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml",
+  ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".json": "application/json", ".ico": "image/x-icon",
+  ".mjs": "text/javascript", ".webmanifest": "application/manifest+json", ".woff2": "font/woff2",
+};
+
+async function serveStatic(dist: string, path: string, res: ServerResponse) {
+  const safe = normalize(decodeURIComponent(path)).replace(/^(\.\.[/\\])+/, "");
+  let file = join(dist, safe);
+  try {
+    if (!file.startsWith(dist) || !(await stat(file)).isFile()) throw new Error();
+  } catch {
+    file = join(dist, "index.html"); // SPA fallback
+  }
+  try {
+    const data = await readFile(file);
+    res.writeHead(200, { "Content-Type": TYPES[extname(file)] ?? "application/octet-stream" });
+    res.end(data);
+  } catch {
+    res.writeHead(404).end("Build the app first: npm run build");
+  }
+}
+
+export function createRouter(cfg: RouterConfig) {
+  return createServer(async (req, res) => {
+    const url = new URL(req.url ?? "/", "http://localhost");
+    try {
+      if (url.pathname === "/api/health")
+        return send(res, 200, { ok: true, backend: cfg.backendLabel, vision: cfg.visionLabel });
+
+      if (url.pathname === "/api/scan-charger" && req.method === "POST")
+        return send(res, 200, await handleChargerScan(cfg.watsonx, (await readJson(req, 6_000_000)) as never));
+
+      if (url.pathname === "/api/recall")
+        return send(res, 200, await handleRecall({ maker: url.searchParams.get("maker") ?? "", model: url.searchParams.get("model") ?? "" }));
+
+      if (url.pathname === "/api/insight" && req.method === "POST")
+        return send(res, 200, await handleInsight(cfg.generator, (await readJson(req)) as never));
+
+      if (url.pathname === "/api/scan" && req.method === "POST")
+        return send(res, 200, await handleScan(cfg.watsonx, (await readJson(req, 6_000_000)) as never));
+
+      if (url.pathname === "/api/ask" && req.method === "POST")
+        return send(res, 200, await handleAsk(cfg.generator, (await readJson(req)) as never));
+
+      if (url.pathname.startsWith("/api/"))
+        return send(res, 404, { error: "not found" });
+
+      return serveStatic(cfg.dist, url.pathname, res);
+    } catch (e) {
+      const err = e as Error & { status?: number };
+      send(res, err.status ?? 500, { error: err.message });
+    }
+  });
+}
